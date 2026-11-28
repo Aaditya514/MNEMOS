@@ -5,7 +5,6 @@
 [![Status](https://img.shields.io/badge/Status-Sprint%200%20(Architecture)-blue.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-green.svg)]()
 [![Engine](https://img.shields.io/badge/3D%20Engine-React%20Three%20Fiber%20%2F%20Three.js-black.svg)]()
-[![AI](https://img.shields.io/badge/AI-Google%20Gemini%20API-orange.svg)]()
 
 **MNEMOS** (named after *Mnemosyne*, the goddess of memory) is a 3D spatial knowledge management system. It bridges the classical **Method of Loci (Memory Palace)** with a modern **Celestial 3D Knowledge Graph** to eliminate the cognitive friction and digital clutter of traditional flat note apps.
 
