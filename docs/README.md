@@ -9,6 +9,7 @@ Welcome to the documentation repository for **Project MNEMOS (Visual Second Brai
 
 | Category | Document | Description |
 | :--- | :--- | :--- |
+| **Sprints & Planning** | [SPRINT_TIMETABLE.md](sprints/SPRINT_TIMETABLE.md) | **Sprint Timetable, Gantt Schedule, Milestones & Acceptance Gates** |
 | **Product** | [PRD.md](prd/PRD.md) | **Product Requirements Document, Personas, User Journeys, Acceptance Criteria** |
 | **Architecture** | [HLD.md](architecture/HLD.md) | **High-Level Design, System Flow, and Tech Stack Evaluation** |
 | **Architecture** | [LLD.md](architecture/LLD.md) | **Low-Level Design, TypeScript Data Contracts, 3D Physics Math, GLSL Shaders** |

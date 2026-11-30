@@ -1,0 +1,335 @@
+import React, { useState, useEffect } from 'react';
+import { X, Sparkles, Tag, Calendar, Edit3, Trash2, Check, ArrowRight, Link2, ExternalLink, Globe, Video } from 'lucide-react';
+import { useSpatialStore } from '../../store/useSpatialStore';
+import { useKnowledgeStore } from '../../store/useKnowledgeStore';
+import { CategoryType } from '../../types';
+
+export const DetailDrawer: React.FC = () => {
+  const { selectedNodeId, isDetailDrawerOpen, closeDetailDrawer, flyToNode } = useSpatialStore();
+  const { nodes, edges, updateNode, deleteNode } = useKnowledgeStore();
+
+  const activeNode = nodes.find((n) => n.id === selectedNodeId);
+
+  // Edit Mode States
+  const [isEditing, setIsEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editSummary, setEditSummary] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [editCategory, setEditCategory] = useState<CategoryType>('ideas');
+  const [editSourceUri, setEditSourceUri] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    if (activeNode) {
+      setEditTitle(activeNode.title);
+      setEditSummary(activeNode.summary);
+      setEditContent(activeNode.rawContent);
+      setEditCategory(activeNode.category);
+      setEditSourceUri(activeNode.sourceUri || '');
+      setIsEditing(false);
+      setConfirmDelete(false);
+    }
+  }, [activeNode]);
+
+  if (!isDetailDrawerOpen || !activeNode) return null;
+
+  // Find connected neighbor nodes
+  const connectedNeighbors = edges
+    .filter((e) => e.sourceId === activeNode.id || e.targetId === activeNode.id)
+    .map((e) => {
+      const neighborId = e.sourceId === activeNode.id ? e.targetId : e.sourceId;
+      const neighborNode = nodes.find((n) => n.id === neighborId);
+      return { edge: e, neighborNode };
+    })
+    .filter((item): item is { edge: typeof item.edge; neighborNode: typeof activeNode } => !!item.neighborNode);
+
+  const handleSaveEdit = () => {
+    if (!editTitle.trim()) return;
+    updateNode({
+      id: activeNode.id,
+      title: editTitle,
+      summary: editSummary,
+      rawContent: editContent,
+      category: editCategory,
+      sourceUri: editSourceUri.trim() || undefined,
+    });
+    setIsEditing(false);
+  };
+
+  const handleDelete = () => {
+    deleteNode(activeNode.id);
+    closeDetailDrawer();
+  };
+
+  // Helper to detect URL type (YouTube, Docs, Web)
+  const isYouTube = activeNode.sourceUri && (activeNode.sourceUri.includes('youtube.com') || activeNode.sourceUri.includes('youtu.be'));
+
+  return (
+    <div className="absolute top-0 right-0 z-30 h-full w-full max-w-md bg-slate-900/95 backdrop-blur-2xl border-l border-slate-800 shadow-2xl flex flex-col transition-all duration-300">
+      {/* Header */}
+      <div className="flex items-center justify-between p-5 border-b border-slate-800/80">
+        <div className="flex items-center gap-2">
+          <span
+            className="w-2.5 h-2.5 rounded-full"
+            style={{ backgroundColor: activeNode.colorHex }}
+          />
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            {activeNode.category}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {!isEditing ? (
+            <>
+              <button
+                onClick={() => setIsEditing(true)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition text-xs flex items-center gap-1"
+                title="Edit Thought"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+              </button>
+              {confirmDelete ? (
+                <div className="flex items-center gap-1 bg-red-950/80 px-2 py-1 rounded-lg border border-red-800/50">
+                  <span className="text-[10px] text-red-300 font-semibold">Delete?</span>
+                  <button
+                    onClick={handleDelete}
+                    className="p-0.5 text-red-400 hover:text-red-200 font-bold text-xs"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    onClick={() => setConfirmDelete(false)}
+                    className="p-0.5 text-slate-400 hover:text-slate-200 text-xs ml-1"
+                  >
+                    No
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setConfirmDelete(true)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-slate-800 transition"
+                  title="Delete Thought"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              onClick={handleSaveEdit}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/40 text-xs font-medium hover:bg-sky-500/30 transition"
+            >
+              <Check className="w-3.5 h-3.5" />
+              Save
+            </button>
+          )}
+
+          <button
+            onClick={closeDetailDrawer}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition ml-2"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        {isEditing ? (
+          /* Edit Form */
+          <div className="space-y-4">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Title
+              </label>
+              <input
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-sm text-slate-100 outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Summary
+              </label>
+              <input
+                type="text"
+                value={editSummary}
+                onChange={(e) => setEditSummary(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-xs text-slate-300 outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Source URL (YouTube / Blog / Article)
+              </label>
+              <input
+                type="url"
+                value={editSourceUri}
+                onChange={(e) => setEditSourceUri(e.target.value)}
+                placeholder="https://..."
+                className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-xs font-mono text-slate-300 outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Category
+              </label>
+              <select
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value as CategoryType)}
+                className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-xs text-slate-200 outline-none focus:border-sky-500"
+              >
+                <option value="ideas">Ideas</option>
+                <option value="reflections">Reflections</option>
+                <option value="conversations">Conversations</option>
+                <option value="knowledge">Knowledge Base</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Content
+              </label>
+              <textarea
+                rows={5}
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-xs font-mono text-slate-200 outline-none focus:border-sky-500 resize-none"
+              />
+            </div>
+          </div>
+        ) : (
+          /* Normal View */
+          <>
+            <div>
+              <h2 className="text-xl font-bold text-slate-100 tracking-tight leading-snug">
+                {activeNode.title}
+              </h2>
+              <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+                {activeNode.summary}
+              </p>
+            </div>
+
+            {/* Clickable External Source Link */}
+            {activeNode.sourceUri && (
+              <a
+                href={activeNode.sourceUri}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-sky-950/40 to-slate-900/60 border border-sky-800/40 hover:border-sky-500/80 text-sky-300 hover:text-sky-200 transition group shadow-lg"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {isYouTube ? (
+                    <div className="p-1.5 rounded-lg bg-red-500/20 text-red-400">
+                      <Video className="w-4 h-4" />
+                    </div>
+                  ) : (
+                    <div className="p-1.5 rounded-lg bg-sky-500/20 text-sky-400">
+                      <Globe className="w-4 h-4" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      {isYouTube ? 'Watch Video / YouTube Source' : 'Open External Article / Website'}
+                    </div>
+                    <div className="text-[11px] text-slate-400 font-mono truncate">
+                      {activeNode.sourceUri}
+                    </div>
+                  </div>
+                </div>
+                <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-sky-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition shrink-0 ml-2" />
+              </a>
+            )}
+
+            {/* Note Content */}
+            <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
+              <div className="text-xs font-semibold uppercase text-slate-500 mb-2">
+                Ingested Content & Notes
+              </div>
+              <p className="text-sm text-slate-300 leading-relaxed font-mono whitespace-pre-wrap">
+                {activeNode.rawContent}
+              </p>
+            </div>
+
+            {/* Metadata & Tags */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-xs text-slate-400">
+                <Calendar className="w-3.5 h-3.5" />
+                <span>{new Date(activeNode.createdAt).toLocaleDateString()}</span>
+                <span className="text-slate-600">•</span>
+                <span className="capitalize">{activeNode.sourceType}</span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {activeNode.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700/50"
+                  >
+                    <Tag className="w-2.5 h-2.5 text-slate-500" />
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Connected Synaptic Neighbors */}
+            <div className="pt-2 border-t border-slate-800/80">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                <Link2 className="w-3.5 h-3.5 text-sky-400" />
+                <span>Connected Thoughts ({connectedNeighbors.length})</span>
+              </div>
+
+              {connectedNeighbors.length === 0 ? (
+                <p className="text-xs text-slate-500 italic">No connected nodes yet. Add shared tags to form synaptic links.</p>
+              ) : (
+                <div className="space-y-2">
+                  {connectedNeighbors.map(({ edge, neighborNode }) => (
+                    <button
+                      key={edge.id}
+                      onClick={() => flyToNode(neighborNode.id, neighborNode.position)}
+                      className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-950/40 hover:bg-slate-800/60 border border-slate-800/60 hover:border-sky-500/40 text-left transition group"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: neighborNode.colorHex }}
+                        />
+                        <span className="text-xs font-medium text-slate-200 truncate group-hover:text-sky-300 transition">
+                          {neighborNode.title}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0 ml-2">
+                        <span className="text-[10px] text-slate-500 font-mono">
+                          {Math.round(edge.similarityWeight * 100)}%
+                        </span>
+                        <ArrowRight className="w-3 h-3 text-slate-500 group-hover:translate-x-0.5 group-hover:text-sky-400 transition" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* AI Contextual Chat Bar */}
+      <div className="p-4 border-t border-slate-800/80 bg-slate-950/40">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700/80">
+          <Sparkles className="w-4 h-4 text-sky-400 shrink-0" />
+          <input
+            type="text"
+            placeholder="Ask Gemini about this thought..."
+            className="w-full bg-transparent text-xs text-slate-200 placeholder-slate-500 outline-none"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
