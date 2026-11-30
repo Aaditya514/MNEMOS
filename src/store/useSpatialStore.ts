@@ -8,9 +8,12 @@ interface SpatialState {
   hoveredNodeId: string | null;
   isDetailDrawerOpen: boolean;
   isCaptureModalOpen: boolean;
+  isFlyingToTarget: boolean;
 
   setNavigationMode: (mode: 'first-person' | 'celestial-orbit') => void;
   flyToNode: (nodeId: string, position: SpatialCoordinate3D) => void;
+  stopFlying: () => void;
+  resetView: () => void;
   setHoveredNode: (nodeId: string | null) => void;
   closeDetailDrawer: () => void;
   openCaptureModal: () => void;
@@ -24,6 +27,7 @@ export const useSpatialStore = create<SpatialState>((set) => ({
   hoveredNodeId: null,
   isDetailDrawerOpen: false,
   isCaptureModalOpen: false,
+  isFlyingToTarget: false,
 
   setNavigationMode: (mode) => set({ navigationMode: mode }),
   flyToNode: (nodeId, position) =>
@@ -31,9 +35,24 @@ export const useSpatialStore = create<SpatialState>((set) => ({
       selectedNodeId: nodeId,
       activeCameraTarget: position,
       isDetailDrawerOpen: true,
+      isFlyingToTarget: true,
+    }),
+  stopFlying: () => set({ isFlyingToTarget: false }),
+  resetView: () =>
+    set({
+      selectedNodeId: null,
+      activeCameraTarget: null,
+      isDetailDrawerOpen: false,
+      isFlyingToTarget: false,
     }),
   setHoveredNode: (nodeId) => set({ hoveredNodeId: nodeId }),
-  closeDetailDrawer: () => set({ isDetailDrawerOpen: false, selectedNodeId: null }),
+  closeDetailDrawer: () =>
+    set({
+      isDetailDrawerOpen: false,
+      selectedNodeId: null,
+      activeCameraTarget: null,
+      isFlyingToTarget: false,
+    }),
   openCaptureModal: () => set({ isCaptureModalOpen: true }),
   closeCaptureModal: () => set({ isCaptureModalOpen: false }),
 }));
