@@ -1,8 +1,8 @@
 import { create } from 'zustand';
-import { MnemosNode, MnemosEdge, CategoryType } from '../types';
-import { CATEGORY_COLORS, calculateCelestialPosition } from '../engine/coordinates';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { MnemosNode, MnemosEdge, CategoryType, SourceType } from '../types';
+import { CATEGORY_COLORS, calculateCelestialPosition, findSemanticConnections } from '../engine/coordinates';
 
-// Initial sample mock data for Sprint 1 foundation
 const INITIAL_NODES: MnemosNode[] = [
   {
     id: 'node-1',
@@ -12,13 +12,13 @@ const INITIAL_NODES: MnemosNode[] = [
     category: 'ideas',
     tags: ['spatial-computing', 'threejs', 'memory'],
     sourceType: 'notes',
-    position: calculateCelestialPosition('ideas', 0, 3),
-    targetPosition: calculateCelestialPosition('ideas', 0, 3),
+    position: calculateCelestialPosition('ideas', 0, 4),
+    targetPosition: calculateCelestialPosition('ideas', 0, 4),
     velocity: { x: 0, y: 0, z: 0 },
     radius: 1.2,
     colorHex: CATEGORY_COLORS.ideas,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
+    createdAt: 1732800000000,
+    updatedAt: 1732800000000,
   },
   {
     id: 'node-2',
@@ -28,13 +28,13 @@ const INITIAL_NODES: MnemosNode[] = [
     category: 'reflections',
     tags: ['mindfulness', 'focus', 'creativity'],
     sourceType: 'notes',
-    position: calculateCelestialPosition('reflections', 0, 3),
-    targetPosition: calculateCelestialPosition('reflections', 0, 3),
+    position: calculateCelestialPosition('reflections', 0, 4),
+    targetPosition: calculateCelestialPosition('reflections', 0, 4),
     velocity: { x: 0, y: 0, z: 0 },
     radius: 1.0,
     colorHex: CATEGORY_COLORS.reflections,
-    createdAt: Date.now() - 86400000,
-    updatedAt: Date.now() - 86400000,
+    createdAt: 1732810000000,
+    updatedAt: 1732810000000,
   },
   {
     id: 'node-3',
@@ -44,13 +44,13 @@ const INITIAL_NODES: MnemosNode[] = [
     category: 'conversations',
     tags: ['meeting-transcript', 'ai', 'gemini'],
     sourceType: 'transcript',
-    position: calculateCelestialPosition('conversations', 0, 3),
-    targetPosition: calculateCelestialPosition('conversations', 0, 3),
+    position: calculateCelestialPosition('conversations', 0, 4),
+    targetPosition: calculateCelestialPosition('conversations', 0, 4),
     velocity: { x: 0, y: 0, z: 0 },
     radius: 1.1,
     colorHex: CATEGORY_COLORS.conversations,
-    createdAt: Date.now() - 172800000,
-    updatedAt: Date.now() - 172800000,
+    createdAt: 1732820000000,
+    updatedAt: 1732820000000,
   },
   {
     id: 'node-4',
@@ -60,34 +60,44 @@ const INITIAL_NODES: MnemosNode[] = [
     category: 'knowledge',
     tags: ['webgl', 'threejs', 'performance'],
     sourceType: 'bookmark',
-    position: calculateCelestialPosition('knowledge', 0, 3),
-    targetPosition: calculateCelestialPosition('knowledge', 0, 3),
+    position: calculateCelestialPosition('knowledge', 0, 4),
+    targetPosition: calculateCelestialPosition('knowledge', 0, 4),
     velocity: { x: 0, y: 0, z: 0 },
     radius: 1.0,
     colorHex: CATEGORY_COLORS.knowledge,
-    createdAt: Date.now() - 259200000,
-    updatedAt: Date.now() - 259200000,
+    createdAt: 1732830000000,
+    updatedAt: 1732830000000,
   },
 ];
 
 const INITIAL_EDGES: MnemosEdge[] = [
   {
-    id: 'edge-1-2',
-    sourceId: 'node-1',
-    targetId: 'node-2',
-    similarityWeight: 0.82,
-    pulsePhase: 0.0,
-    isActive: true,
-  },
-  {
-    id: 'edge-1-4',
+    id: 'edge-node-1-node-4',
     sourceId: 'node-1',
     targetId: 'node-4',
-    similarityWeight: 0.88,
-    pulsePhase: 0.3,
+    similarityWeight: 0.85,
+    pulsePhase: 0.2,
     isActive: true,
   },
 ];
+
+export interface CreateNodeInput {
+  title: string;
+  summary: string;
+  rawContent: string;
+  category: CategoryType;
+  tags: string[];
+  sourceType: SourceType;
+}
+
+export interface UpdateNodeInput {
+  id: string;
+  title?: string;
+  summary?: string;
+  rawContent?: string;
+  category?: CategoryType;
+  tags?: string[];
+}
 
 interface KnowledgeState {
   nodes: MnemosNode[];
@@ -95,32 +105,130 @@ interface KnowledgeState {
   searchQuery: string;
   activeCategories: Record<CategoryType, boolean>;
 
+  // Actions
   setSearchQuery: (query: string) => void;
   toggleCategory: (category: CategoryType) => void;
-  addNode: (node: MnemosNode) => void;
+  createNode: (input: CreateNodeInput) => MnemosNode;
+  updateNode: (input: UpdateNodeInput) => void;
+  deleteNode: (id: string) => void;
+  resetToSampleData: () => void;
 }
 
-export const useKnowledgeStore = create<KnowledgeState>((set) => ({
-  nodes: INITIAL_NODES,
-  edges: INITIAL_EDGES,
-  searchQuery: '',
-  activeCategories: {
-    ideas: true,
-    reflections: true,
-    conversations: true,
-    knowledge: true,
-  },
-
-  setSearchQuery: (query) => set({ searchQuery: query }),
-  toggleCategory: (category) =>
-    set((state) => ({
+export const useKnowledgeStore = create<KnowledgeState>()(
+  persist(
+    (set, get) => ({
+      nodes: INITIAL_NODES,
+      edges: INITIAL_EDGES,
+      searchQuery: '',
       activeCategories: {
-        ...state.activeCategories,
-        [category]: !state.activeCategories[category],
+        ideas: true,
+        reflections: true,
+        conversations: true,
+        knowledge: true,
       },
-    })),
-  addNode: (node) =>
-    set((state) => ({
-      nodes: [...state.nodes, node],
-    })),
-}));
+
+      setSearchQuery: (query) => set({ searchQuery: query }),
+
+      toggleCategory: (category) =>
+        set((state) => ({
+          activeCategories: {
+            ...state.activeCategories,
+            [category]: !state.activeCategories[category],
+          },
+        })),
+
+      createNode: (input) => {
+        const { nodes, edges } = get();
+        const categoryCount = nodes.filter((n) => n.category === input.category).length;
+        const position = calculateCelestialPosition(input.category, categoryCount, categoryCount + 1);
+
+        const newNode: MnemosNode = {
+          id: `node-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          title: input.title.trim(),
+          summary: input.summary.trim() || input.rawContent.slice(0, 100) + '...',
+          rawContent: input.rawContent.trim(),
+          category: input.category,
+          tags: input.tags,
+          sourceType: input.sourceType,
+          position,
+          targetPosition: position,
+          velocity: { x: 0, y: 0, z: 0 },
+          radius: 1.0,
+          colorHex: CATEGORY_COLORS[input.category],
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        };
+
+        // Find automatic connections
+        const newEdges = findSemanticConnections(newNode, nodes);
+
+        set({
+          nodes: [...nodes, newNode],
+          edges: [...edges, ...newEdges],
+        });
+
+        return newNode;
+      },
+
+      updateNode: (input) => {
+        set((state) => {
+          const updatedNodes = state.nodes.map((node) => {
+            if (node.id !== input.id) return node;
+
+            const category = input.category ?? node.category;
+            const colorHex = input.category ? CATEGORY_COLORS[input.category] : node.colorHex;
+
+            return {
+              ...node,
+              title: input.title ?? node.title,
+              summary: input.summary ?? node.summary,
+              rawContent: input.rawContent ?? node.rawContent,
+              category,
+              colorHex,
+              tags: input.tags ?? node.tags,
+              updatedAt: Date.now(),
+            };
+          });
+
+          // Refresh edges for the updated node
+          const updatedNode = updatedNodes.find((n) => n.id === input.id);
+          let filteredEdges = state.edges.filter(
+            (e) => e.sourceId !== input.id && e.targetId !== input.id
+          );
+
+          if (updatedNode) {
+            const freshEdges = findSemanticConnections(updatedNode, updatedNodes);
+            filteredEdges = [...filteredEdges, ...freshEdges];
+          }
+
+          return {
+            nodes: updatedNodes,
+            edges: filteredEdges,
+          };
+        });
+      },
+
+      deleteNode: (id) => {
+        set((state) => ({
+          nodes: state.nodes.filter((n) => n.id !== id),
+          edges: state.edges.filter((e) => e.sourceId !== id && e.targetId !== id),
+        }));
+      },
+
+      resetToSampleData: () => {
+        set({
+          nodes: INITIAL_NODES,
+          edges: INITIAL_EDGES,
+        });
+      },
+    }),
+    {
+      name: 'mnemos-knowledge-store',
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        nodes: state.nodes,
+        edges: state.edges,
+      }),
+    }
+  )
+);
