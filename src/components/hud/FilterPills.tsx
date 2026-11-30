@@ -1,49 +1,33 @@
 import React from 'react';
-import { Lightbulb, Compass, MessageSquare, BookOpen } from 'lucide-react';
 import { useKnowledgeStore } from '../../store/useKnowledgeStore';
 import { CategoryType } from '../../types';
 
 interface FilterItem {
   id: CategoryType;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  color: string;
-  activeBg: string;
-  activeBorder: string;
+  dotColor: string;
 }
 
 const CATEGORIES: FilterItem[] = [
   {
     id: 'ideas',
     label: 'Ideas',
-    icon: Lightbulb,
-    color: 'text-cyan-400',
-    activeBg: 'bg-cyan-500/20',
-    activeBorder: 'border-cyan-500/60',
-  },
-  {
-    id: 'reflections',
-    label: 'Reflections',
-    icon: Compass,
-    color: 'text-amber-400',
-    activeBg: 'bg-amber-500/20',
-    activeBorder: 'border-amber-500/60',
+    dotColor: 'bg-emerald-400', // In video: green dot for Ideas
   },
   {
     id: 'conversations',
     label: 'Conversations',
-    icon: MessageSquare,
-    color: 'text-fuchsia-400',
-    activeBg: 'bg-fuchsia-500/20',
-    activeBorder: 'border-fuchsia-500/60',
+    dotColor: 'bg-fuchsia-400', // In video: purple/magenta dot
+  },
+  {
+    id: 'reflections',
+    label: 'Reflections',
+    dotColor: 'bg-amber-400', // In video: orange/amber dot
   },
   {
     id: 'knowledge',
     label: 'Knowledge Base',
-    icon: BookOpen,
-    color: 'text-emerald-400',
-    activeBg: 'bg-emerald-500/20',
-    activeBorder: 'border-emerald-500/60',
+    dotColor: 'bg-sky-400', // In video: blue dot
   },
 ];
 
@@ -51,9 +35,9 @@ export const FilterPills: React.FC = () => {
   const { activeCategories, toggleCategory, nodes } = useKnowledgeStore();
 
   return (
-    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-2 bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 rounded-2xl shadow-2xl">
+    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-slate-950/85 backdrop-blur-xl border border-slate-800/90 rounded-2xl shadow-2xl shadow-black/60">
+      {/* Category Pills */}
       {CATEGORIES.map((cat) => {
-        const Icon = cat.icon;
         const isActive = activeCategories[cat.id];
         const count = nodes.filter((n) => n.category === cat.id).length;
 
@@ -63,22 +47,29 @@ export const FilterPills: React.FC = () => {
             onClick={() => toggleCategory(cat.id)}
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all ${
               isActive
-                ? `${cat.activeBg} ${cat.activeBorder} ${cat.color} border shadow-lg`
-                : 'text-slate-500 hover:text-slate-300 border border-transparent'
+                ? 'bg-slate-900/90 text-slate-100 border border-slate-700/60 shadow-sm'
+                : 'text-slate-500 hover:text-slate-300 border border-transparent opacity-60'
             }`}
           >
-            <Icon className="w-3.5 h-3.5" />
-            <span>{cat.label}</span>
+            {/* Category colored indicator circle */}
             <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                isActive ? 'bg-slate-900/60 text-slate-200' : 'bg-slate-800 text-slate-500'
+              className={`w-2 h-2 rounded-full transition-all ${cat.dotColor} ${
+                isActive ? 'shadow-sm shadow-current' : 'opacity-40'
               }`}
-            >
-              {count}
-            </span>
+            />
+            <span className="tracking-tight">{cat.label}</span>
+            <span className="text-[11px] font-mono text-slate-400 ml-0.5">{count}</span>
           </button>
         );
       })}
+
+      {/* Vertical Divider */}
+      <div className="w-[1px] h-4 bg-slate-800 mx-1" />
+
+      {/* WASD Indicator (Matching Video Far-Right Anchor) */}
+      <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/50 border border-slate-800/80 text-[10px] font-mono font-semibold tracking-wider text-slate-400">
+        <span>WASD</span>
+      </div>
     </div>
   );
 };

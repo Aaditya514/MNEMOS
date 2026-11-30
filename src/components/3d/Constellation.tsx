@@ -1,9 +1,32 @@
 import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { Video, FileText, Globe, Mail, Mic } from 'lucide-react';
 import { useKnowledgeStore } from '../../store/useKnowledgeStore';
 import { useSpatialStore } from '../../store/useSpatialStore';
-import { MnemosNode } from '../../types';
+import { MnemosNode, SourceType } from '../../types';
+import { ClusterHaloRings } from './ClusterHaloRings';
+
+// Helper to render source icon inside the 3D billboard badge
+const SourceBadgeIcon: React.FC<{ sourceType: SourceType; sourceUri?: string }> = ({ sourceType, sourceUri }) => {
+  const isYouTube = sourceUri && (sourceUri.includes('youtube.com') || sourceUri.includes('youtu.be'));
+
+  if (isYouTube) {
+    return <Video className="w-3 h-3 text-red-400 shrink-0" />;
+  }
+  switch (sourceType) {
+    case 'transcript':
+      return <Mic className="w-3 h-3 text-fuchsia-400 shrink-0" />;
+    case 'email':
+      return <Mail className="w-3 h-3 text-indigo-400 shrink-0" />;
+    case 'bookmark':
+      return <Globe className="w-3 h-3 text-emerald-400 shrink-0" />;
+    case 'notes':
+    default:
+      return <FileText className="w-3 h-3 text-cyan-400 shrink-0" />;
+  }
+};
 
 export const Constellation: React.FC = () => {
   const { nodes, edges, activeCategories } = useKnowledgeStore();
@@ -37,7 +60,7 @@ export const Constellation: React.FC = () => {
           colors.push(0.0, 0.9, 1.0, 0.0, 0.9, 1.0);
         } else {
           // Dim blue for ambient synapses
-          colors.push(0.15, 0.35, 0.55, 0.15, 0.35, 0.55);
+          colors.push(0.12, 0.3, 0.5, 0.12, 0.3, 0.5);
         }
       }
     }
@@ -50,12 +73,15 @@ export const Constellation: React.FC = () => {
   // Subtle breathing rotation in the celestial sky
   useFrame((_, delta) => {
     if (groupRef.current && !selectedNodeId) {
-      groupRef.current.rotation.y += delta * 0.015;
+      groupRef.current.rotation.y += delta * 0.012;
     }
   });
 
   return (
     <group ref={groupRef}>
+      {/* Category Orbital Halo Rings in the Sky */}
+      <ClusterHaloRings />
+
       {/* Synaptic Edge Lines with dynamic vertex colors */}
       {linePositions.length > 0 && (
         <lineSegments ref={linesRef}>
@@ -72,7 +98,7 @@ export const Constellation: React.FC = () => {
           <lineBasicMaterial
             vertexColors
             transparent
-            opacity={selectedNodeId ? 0.75 : 0.45}
+            opacity={selectedNodeId ? 0.75 : 0.4}
             linewidth={1.5}
           />
         </lineSegments>
@@ -115,7 +141,7 @@ export const Constellation: React.FC = () => {
                 color={node.colorHex}
                 emissive={node.colorHex}
                 emissiveIntensity={
-                  isSelected ? 2.2 : isHovered ? 1.6 : isConnectedToSelected ? 1.2 : 0.75
+                  isSelected ? 2.4 : isHovered ? 1.8 : isConnectedToSelected ? 1.3 : 0.8
                 }
                 roughness={0.2}
                 metalness={0.8}
@@ -128,10 +154,38 @@ export const Constellation: React.FC = () => {
               <meshBasicMaterial
                 color={node.colorHex}
                 transparent
-                opacity={isSelected ? 0.4 : isHovered ? 0.3 : isConnectedToSelected ? 0.2 : 0.1}
+                opacity={isSelected ? 0.45 : isHovered ? 0.35 : isConnectedToSelected ? 0.2 : 0.12}
                 wireframe
               />
             </mesh>
+
+            {/* 3D Floating Billboard Badge Pill (Matching Video 1:1) */}
+            <Html
+              position={[0, node.radius + 1.2, 0]}
+              center
+              distanceFactor={32}
+              className="pointer-events-auto select-none"
+            >
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  flyToNode(node.id, node.position);
+                }}
+                className={`group flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium transition-all shadow-xl backdrop-blur-md cursor-pointer ${
+                  isSelected
+                    ? 'bg-slate-900/95 border-2 text-white scale-110 shadow-cyan-500/30'
+                    : isHovered
+                    ? 'bg-slate-900/90 border border-slate-600 text-slate-100 scale-105'
+                    : 'bg-slate-950/75 border border-slate-800/80 text-slate-300 hover:text-white hover:border-slate-600'
+                }`}
+                style={{
+                  borderColor: isSelected ? node.colorHex : undefined,
+                }}
+              >
+                <SourceBadgeIcon sourceType={node.sourceType} sourceUri={node.sourceUri} />
+                <span className="truncate max-w-[140px] tracking-tight">{node.title}</span>
+              </button>
+            </Html>
           </group>
         );
       })}
