@@ -38,12 +38,13 @@ const INITIAL_NODES: MnemosNode[] = [
   },
   {
     id: 'node-3',
-    title: 'Sync Briefing: Gemini Vector Ingestion',
-    summary: 'Meeting transcript analyzing text-embedding-004 vs alternative models.',
-    rawContent: 'Gemini embeddings provide 768 dimensions with industry-leading MTEB scores and 1M+ token context.',
+    title: 'Google Antigravity | Genzbestie Breakdown',
+    summary: 'YouTube short breakdown showcasing visual second brain with AI coding agents.',
+    rawContent: 'Using Google Antigravity to build a visual second brain with AI agents coding the interactive world and knowledge system.',
     category: 'conversations',
-    tags: ['meeting-transcript', 'ai', 'gemini'],
+    tags: ['antigravity', 'youtube', 'ai-agents'],
     sourceType: 'transcript',
+    sourceUri: 'https://youtube.com/shorts/GYO3TfsUZ00',
     position: calculateCelestialPosition('conversations', 0, 4),
     targetPosition: calculateCelestialPosition('conversations', 0, 4),
     velocity: { x: 0, y: 0, z: 0 },
@@ -60,6 +61,7 @@ const INITIAL_NODES: MnemosNode[] = [
     category: 'knowledge',
     tags: ['webgl', 'threejs', 'performance'],
     sourceType: 'bookmark',
+    sourceUri: 'https://threejs.org/docs/#api/en/objects/InstancedMesh',
     position: calculateCelestialPosition('knowledge', 0, 4),
     targetPosition: calculateCelestialPosition('knowledge', 0, 4),
     velocity: { x: 0, y: 0, z: 0 },
@@ -88,6 +90,7 @@ export interface CreateNodeInput {
   category: CategoryType;
   tags: string[];
   sourceType: SourceType;
+  sourceUri?: string;
 }
 
 export interface UpdateNodeInput {
@@ -97,6 +100,7 @@ export interface UpdateNodeInput {
   rawContent?: string;
   category?: CategoryType;
   tags?: string[];
+  sourceUri?: string;
 }
 
 interface KnowledgeState {
@@ -142,14 +146,26 @@ export const useKnowledgeStore = create<KnowledgeState>()(
         const categoryCount = nodes.filter((n) => n.category === input.category).length;
         const position = calculateCelestialPosition(input.category, categoryCount, categoryCount + 1);
 
+        // Auto-detect source type if URL is present
+        let detectedSource = input.sourceType;
+        if (input.sourceUri) {
+          const lower = input.sourceUri.toLowerCase();
+          if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
+            detectedSource = 'transcript';
+          } else {
+            detectedSource = 'bookmark';
+          }
+        }
+
         const newNode: MnemosNode = {
           id: `node-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
           title: input.title.trim(),
-          summary: input.summary.trim() || input.rawContent.slice(0, 100) + '...',
+          summary: input.summary.trim() || input.rawContent.slice(0, 120) + '...',
           rawContent: input.rawContent.trim(),
           category: input.category,
           tags: input.tags,
-          sourceType: input.sourceType,
+          sourceType: detectedSource,
+          sourceUri: input.sourceUri?.trim() || undefined,
           position,
           targetPosition: position,
           velocity: { x: 0, y: 0, z: 0 },
@@ -159,7 +175,6 @@ export const useKnowledgeStore = create<KnowledgeState>()(
           updatedAt: Date.now(),
         };
 
-        // Find automatic connections
         const newEdges = findSemanticConnections(newNode, nodes);
 
         set({
@@ -186,6 +201,7 @@ export const useKnowledgeStore = create<KnowledgeState>()(
               category,
               colorHex,
               tags: input.tags ?? node.tags,
+              sourceUri: input.sourceUri !== undefined ? (input.sourceUri.trim() || undefined) : node.sourceUri,
               updatedAt: Date.now(),
             };
           });

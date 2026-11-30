@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Sparkles, Tag, Calendar, Edit3, Trash2, Check, ArrowRight, Link2 } from 'lucide-react';
+import { X, Sparkles, Tag, Calendar, Edit3, Trash2, Check, ArrowRight, Link2, ExternalLink, Globe, Video } from 'lucide-react';
 import { useSpatialStore } from '../../store/useSpatialStore';
 import { useKnowledgeStore } from '../../store/useKnowledgeStore';
 import { CategoryType } from '../../types';
@@ -16,6 +16,7 @@ export const DetailDrawer: React.FC = () => {
   const [editSummary, setEditSummary] = useState('');
   const [editContent, setEditContent] = useState('');
   const [editCategory, setEditCategory] = useState<CategoryType>('ideas');
+  const [editSourceUri, setEditSourceUri] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -24,6 +25,7 @@ export const DetailDrawer: React.FC = () => {
       setEditSummary(activeNode.summary);
       setEditContent(activeNode.rawContent);
       setEditCategory(activeNode.category);
+      setEditSourceUri(activeNode.sourceUri || '');
       setIsEditing(false);
       setConfirmDelete(false);
     }
@@ -49,6 +51,7 @@ export const DetailDrawer: React.FC = () => {
       summary: editSummary,
       rawContent: editContent,
       category: editCategory,
+      sourceUri: editSourceUri.trim() || undefined,
     });
     setIsEditing(false);
   };
@@ -57,6 +60,9 @@ export const DetailDrawer: React.FC = () => {
     deleteNode(activeNode.id);
     closeDetailDrawer();
   };
+
+  // Helper to detect URL type (YouTube, Docs, Web)
+  const isYouTube = activeNode.sourceUri && (activeNode.sourceUri.includes('youtube.com') || activeNode.sourceUri.includes('youtu.be'));
 
   return (
     <div className="absolute top-0 right-0 z-30 h-full w-full max-w-md bg-slate-900/95 backdrop-blur-2xl border-l border-slate-800 shadow-2xl flex flex-col transition-all duration-300">
@@ -158,6 +164,19 @@ export const DetailDrawer: React.FC = () => {
 
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Source URL (YouTube / Blog / Article)
+              </label>
+              <input
+                type="url"
+                value={editSourceUri}
+                onChange={(e) => setEditSourceUri(e.target.value)}
+                placeholder="https://..."
+                className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-xs font-mono text-slate-300 outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
                 Category
               </label>
               <select
@@ -196,10 +215,41 @@ export const DetailDrawer: React.FC = () => {
               </p>
             </div>
 
+            {/* Clickable External Source Link */}
+            {activeNode.sourceUri && (
+              <a
+                href={activeNode.sourceUri}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-sky-950/40 to-slate-900/60 border border-sky-800/40 hover:border-sky-500/80 text-sky-300 hover:text-sky-200 transition group shadow-lg"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {isYouTube ? (
+                    <div className="p-1.5 rounded-lg bg-red-500/20 text-red-400">
+                      <Video className="w-4 h-4" />
+                    </div>
+                  ) : (
+                    <div className="p-1.5 rounded-lg bg-sky-500/20 text-sky-400">
+                      <Globe className="w-4 h-4" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      {isYouTube ? 'Watch Video / YouTube Source' : 'Open External Article / Website'}
+                    </div>
+                    <div className="text-[11px] text-slate-400 font-mono truncate">
+                      {activeNode.sourceUri}
+                    </div>
+                  </div>
+                </div>
+                <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-sky-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition shrink-0 ml-2" />
+              </a>
+            )}
+
             {/* Note Content */}
             <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
               <div className="text-xs font-semibold uppercase text-slate-500 mb-2">
-                Ingested Content
+                Ingested Content & Notes
               </div>
               <p className="text-sm text-slate-300 leading-relaxed font-mono whitespace-pre-wrap">
                 {activeNode.rawContent}

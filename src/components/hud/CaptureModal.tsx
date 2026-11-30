@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Sparkles, Lightbulb, Compass, MessageSquare, BookOpen, Tag } from 'lucide-react';
+import { X, Plus, Sparkles, Lightbulb, Compass, MessageSquare, BookOpen, Tag, Link as LinkIcon } from 'lucide-react';
 import { useSpatialStore } from '../../store/useSpatialStore';
 import { useKnowledgeStore } from '../../store/useKnowledgeStore';
 import { CategoryType, SourceType } from '../../types';
@@ -18,6 +18,7 @@ export const CaptureModal: React.FC = () => {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<CategoryType>('ideas');
   const [content, setContent] = useState('');
+  const [sourceUri, setSourceUri] = useState('');
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [sourceType] = useState<SourceType>('notes');
@@ -56,11 +57,13 @@ export const CaptureModal: React.FC = () => {
       category,
       tags: tags.length > 0 ? tags : [category],
       sourceType,
+      sourceUri: sourceUri.trim() || undefined,
     });
 
     // Reset fields & close
     setTitle('');
     setContent('');
+    setSourceUri('');
     setTags([]);
     setTagInput('');
     closeCaptureModal();
@@ -73,7 +76,7 @@ export const CaptureModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-lg bg-slate-900/95 border border-slate-700/80 rounded-2xl shadow-2xl shadow-sky-950/40 p-6 overflow-hidden">
+      <div className="relative w-full max-w-lg bg-slate-900/95 border border-slate-700/80 rounded-2xl shadow-2xl shadow-sky-950/40 p-6 overflow-hidden max-h-[90vh] overflow-y-auto">
         {/* Glow accent */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 via-fuchsia-500 to-emerald-500" />
 
@@ -141,6 +144,23 @@ export const CaptureModal: React.FC = () => {
             </div>
           </div>
 
+          {/* Source URL / Link (YouTube, Blog, Web) */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+              Source Link / URL <span className="text-slate-500 font-normal lowercase">(Optional: YouTube, Blog, Docs)</span>
+            </label>
+            <div className="relative flex items-center">
+              <LinkIcon className="w-3.5 h-3.5 text-slate-500 absolute left-3.5 pointer-events-none" />
+              <input
+                type="url"
+                value={sourceUri}
+                onChange={(e) => setSourceUri(e.target.value)}
+                placeholder="https://youtube.com/watch?v=... or https://blog..."
+                className="w-full pl-9 pr-3.5 py-2 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/30 font-mono"
+              />
+            </div>
+          </div>
+
           {/* Tags */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
@@ -195,14 +215,14 @@ export const CaptureModal: React.FC = () => {
           {/* Content */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-              Note Content
+              Note Content & Key Takeaways
             </label>
             <textarea
               required
               rows={4}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Dump your raw thought, transcript excerpt, or reflection here..."
+              placeholder="Dump your thoughts, key points from the video/article, or reflection..."
               className="w-full px-3.5 py-2.5 bg-slate-950/60 border border-slate-800 rounded-xl text-xs font-mono text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/30 resize-none"
             />
           </div>
