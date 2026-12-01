@@ -2,7 +2,7 @@
 
 > *"Giving the inside of your brain a space you can actually see."*
 
-[![Status](https://img.shields.io/badge/Status-Sprint%200%20(Architecture)-blue.svg)]()
+[![Status](https://img.shields.io/badge/Status-v0.2.0%20(Sprint%201%20Released)-emerald.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-green.svg)]()
 [![Engine](https://img.shields.io/badge/3D%20Engine-React%20Three%20Fiber%20%2F%20Three.js-black.svg)]()
 [![AI](https://img.shields.io/badge/AI-Google%20Gemini%20API-orange.svg)]()
@@ -60,16 +60,19 @@ Comprehensive engineering and product documentation is located in the [`/docs`](
 
 ## 🗺️ Sprint Roadmap
 
-- [x] **Sprint 0: Product Discovery & Architecture** *(Current)*
+- [x] **Sprint 0: Product Discovery & Architecture** *(`v0.1.0`)*
   - [x] High-Level Design (HLD) & Architectural Flow
-  - [x] Tech Stack Evaluation vs. Alternatives
-  - [ ] Low-Level Design (LLD) & Data Contracts
-  - [ ] Vite + R3F + Tailwind Skeleton Scaffolding
-- [ ] **Sprint 1: Application Foundation & Knowledge CRUD**
-- [ ] **Sprint 2: 3D Memory Palace (The Room & WASD Movement)**
-- [ ] **Sprint 3: Celestial Knowledge Graph (Glowing 3D Nodes & Synapses)**
-- [ ] **Sprint 4: AI Ingestion & Semantic Engine (Gemini Embeddings)**
-- [ ] **Sprint 5: HUD Integration & MVP Release**
+  - [x] Product Requirements Document (PRD) & Low-Level Design (LLD)
+  - [x] Production Branching Strategy & Sprint Timetable
+- [x] **Sprint 1: Application Foundation & Knowledge CRUD** *(`v0.2.0`)*
+  - [x] Vite + React Three Fiber + Tailwind v4 Scaffolding
+  - [x] Persistent Zustand Knowledge Store & Capture/Edit/Delete CRUD
+  - [x] YouTube / Blog Source Links, 3D Billboard Pills & Orbital Halo Rings
+  - [x] Vitest Unit Suite & Chunked Production Bundle
+- [ ] **Sprint 2: 3D Memory Palace (The Room & WASD Movement)** *(Next — `v0.3.0`)*
+- [ ] **Sprint 3: Celestial Knowledge Graph (Glowing 3D Nodes & Synapses)** *(`v0.4.0`)*
+- [ ] **Sprint 4: AI Ingestion & Semantic Engine (Gemini Embeddings)** *(`v0.5.0`)*
+- [ ] **Sprint 5: HUD Integration & MVP Release** *(`v1.0.0`)*
 
 ---
 
