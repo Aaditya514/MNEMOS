@@ -17,6 +17,8 @@ export const DetailDrawer: React.FC = () => {
   const [editContent, setEditContent] = useState('');
   const [editCategory, setEditCategory] = useState<CategoryType>('ideas');
   const [editSourceUri, setEditSourceUri] = useState('');
+  const [editTags, setEditTags] = useState<string[]>([]);
+  const [editTagInput, setEditTagInput] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -26,6 +28,8 @@ export const DetailDrawer: React.FC = () => {
       setEditContent(activeNode.rawContent);
       setEditCategory(activeNode.category);
       setEditSourceUri(activeNode.sourceUri || '');
+      setEditTags(activeNode.tags || []);
+      setEditTagInput('');
       setIsEditing(false);
       setConfirmDelete(false);
     }
@@ -43,6 +47,14 @@ export const DetailDrawer: React.FC = () => {
     })
     .filter((item): item is { edge: typeof item.edge; neighborNode: typeof activeNode } => !!item.neighborNode);
 
+  const handleAddEditTag = () => {
+    const cleaned = editTagInput.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
+    if (cleaned && !editTags.includes(cleaned)) {
+      setEditTags([...editTags, cleaned]);
+      setEditTagInput('');
+    }
+  };
+
   const handleSaveEdit = () => {
     if (!editTitle.trim()) return;
     updateNode({
@@ -51,6 +63,7 @@ export const DetailDrawer: React.FC = () => {
       summary: editSummary,
       rawContent: editContent,
       category: editCategory,
+      tags: editTags.length > 0 ? editTags : [editCategory],
       sourceUri: editSourceUri.trim() || undefined,
     });
     setIsEditing(false);
@@ -189,6 +202,53 @@ export const DetailDrawer: React.FC = () => {
                 <option value="conversations">Conversations</option>
                 <option value="knowledge">Knowledge Base</option>
               </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                Tags
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={editTagInput}
+                  onChange={(e) => setEditTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddEditTag();
+                    }
+                  }}
+                  placeholder="Add tag and press Enter..."
+                  className="flex-1 px-3 py-1.5 bg-slate-950/80 border border-slate-700 rounded-lg text-xs text-slate-200 outline-none focus:border-sky-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddEditTag}
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700"
+                >
+                  Add
+                </button>
+              </div>
+              {editTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {editTags.map((t) => (
+                    <span
+                      key={t}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] bg-slate-800 text-slate-300 border border-slate-700"
+                    >
+                      {t}
+                      <button
+                        type="button"
+                        onClick={() => setEditTags(editTags.filter((item) => item !== t))}
+                        className="hover:text-red-400 ml-0.5"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>

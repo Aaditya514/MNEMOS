@@ -13,5 +13,17 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src')
     }
-  }
+  },
+  build: {
+    chunkSizeWarningLimit: 750,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'zustand'],
+          'three-core': ['three'],
+          'r3f-vendor': ['@react-three/fiber', '@react-three/drei'],
+        },
+      },
+    },
+  },
 });
