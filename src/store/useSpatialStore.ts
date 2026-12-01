@@ -1,58 +1,100 @@
 import { create } from 'zustand';
-import { SpatialCoordinate3D } from '../types';
+import { CameraPreset, SpatialCoordinate3D } from '../types';
 
 interface SpatialState {
-  navigationMode: 'first-person' | 'celestial-orbit';
+  cameraPreset: CameraPreset;
   activeCameraTarget: SpatialCoordinate3D | null;
   selectedNodeId: string | null;
   hoveredNodeId: string | null;
+  hoveredEdgeId: string | null;
   isDetailDrawerOpen: boolean;
   isCaptureModalOpen: boolean;
+  isBlueprintOpen: boolean;
   isFlyingToTarget: boolean;
+  showAllLabels: boolean;
+  pendingDroppedFile: File | null;
 
-  setNavigationMode: (mode: 'first-person' | 'celestial-orbit') => void;
+  setCameraPreset: (preset: CameraPreset) => void;
   flyToNode: (nodeId: string, position: SpatialCoordinate3D) => void;
   stopFlying: () => void;
   resetView: () => void;
   setHoveredNode: (nodeId: string | null) => void;
+  setHoveredEdge: (edgeId: string | null) => void;
   closeDetailDrawer: () => void;
-  openCaptureModal: () => void;
+  openCaptureModal: (droppedFile?: File) => void;
   closeCaptureModal: () => void;
+  openBlueprint: () => void;
+  closeBlueprint: () => void;
+  toggleShowAllLabels: () => void;
+  clearPendingDroppedFile: () => void;
 }
 
 export const useSpatialStore = create<SpatialState>((set) => ({
-  navigationMode: 'celestial-orbit',
+  cameraPreset: 'galaxy',
   activeCameraTarget: null,
   selectedNodeId: null,
   hoveredNodeId: null,
+  hoveredEdgeId: null,
   isDetailDrawerOpen: false,
   isCaptureModalOpen: false,
+  isBlueprintOpen: false,
   isFlyingToTarget: false,
+  showAllLabels: false, // Anti-clutter default: on-demand labels
+  pendingDroppedFile: null,
 
-  setNavigationMode: (mode) => set({ navigationMode: mode }),
+  setCameraPreset: (preset) =>
+    set((state) => ({
+      cameraPreset: preset,
+      isFlyingToTarget: true,
+      ...(preset !== 'focused' ? { selectedNodeId: null, isDetailDrawerOpen: false, activeCameraTarget: null } : { activeCameraTarget: state.activeCameraTarget }),
+    })),
+
   flyToNode: (nodeId, position) =>
     set({
+      cameraPreset: 'focused',
       selectedNodeId: nodeId,
       activeCameraTarget: position,
       isDetailDrawerOpen: true,
       isFlyingToTarget: true,
     }),
+
   stopFlying: () => set({ isFlyingToTarget: false }),
+
   resetView: () =>
     set({
       selectedNodeId: null,
       activeCameraTarget: null,
       isDetailDrawerOpen: false,
       isFlyingToTarget: false,
+      cameraPreset: 'galaxy',
     }),
+
   setHoveredNode: (nodeId) => set({ hoveredNodeId: nodeId }),
+  setHoveredEdge: (edgeId) => set({ hoveredEdgeId: edgeId }),
+
   closeDetailDrawer: () =>
     set({
       isDetailDrawerOpen: false,
       selectedNodeId: null,
       activeCameraTarget: null,
       isFlyingToTarget: false,
+      cameraPreset: 'galaxy',
     }),
-  openCaptureModal: () => set({ isCaptureModalOpen: true }),
-  closeCaptureModal: () => set({ isCaptureModalOpen: false }),
+
+  openCaptureModal: (droppedFile) =>
+    set({
+      isCaptureModalOpen: true,
+      pendingDroppedFile: droppedFile ?? null,
+    }),
+
+  closeCaptureModal: () =>
+    set({
+      isCaptureModalOpen: false,
+      pendingDroppedFile: null,
+    }),
+
+  openBlueprint: () => set({ isBlueprintOpen: true }),
+  closeBlueprint: () => set({ isBlueprintOpen: false }),
+  toggleShowAllLabels: () => set((state) => ({ showAllLabels: !state.showAllLabels })),
+  clearPendingDroppedFile: () => set({ pendingDroppedFile: null }),
 }));

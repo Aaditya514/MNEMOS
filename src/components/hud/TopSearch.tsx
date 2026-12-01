@@ -11,7 +11,6 @@ export const TopSearch: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Global Ctrl+K / Cmd+K shortcut listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -28,16 +27,19 @@ export const TopSearch: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Filter matching nodes
   const matchingNodes = React.useMemo(() => {
     if (!searchQuery.trim()) return [];
     const q = searchQuery.toLowerCase().trim();
-    return nodes.filter(
-      (n) =>
-        n.title.toLowerCase().includes(q) ||
-        n.summary.toLowerCase().includes(q) ||
-        n.tags.some((t) => t.toLowerCase().includes(q))
-    ).slice(0, 6);
+    return nodes
+      .filter(
+        (n) =>
+          n.title.toLowerCase().includes(q) ||
+          n.summary.toLowerCase().includes(q) ||
+          n.rawContent.toLowerCase().includes(q) ||
+          n.tags.some((t) => t.toLowerCase().includes(q)) ||
+          (n.fileMetadata?.fileName.toLowerCase().includes(q) ?? false)
+      )
+      .slice(0, 6);
   }, [searchQuery, nodes]);
 
   const handleSelectNode = (node: MnemosNode) => {
@@ -62,10 +64,9 @@ export const TopSearch: React.FC = () => {
   };
 
   return (
-    <div className="absolute top-6 left-1/2 -translate-x-1/2 z-20 w-full max-w-lg px-4">
-      {/* Search Input Bar */}
-      <div className="relative flex items-center bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 rounded-2xl shadow-2xl shadow-sky-950/20 px-4 py-2.5 transition-all focus-within:border-sky-500/80 focus-within:ring-2 focus-within:ring-sky-500/20">
-        <Search className="w-4 h-4 text-slate-400 mr-3 shrink-0" />
+    <div className="relative w-full max-w-md pointer-events-auto">
+      <div className="relative flex items-center bg-slate-900/80 backdrop-blur-xl border border-slate-700/60 rounded-2xl shadow-2xl shadow-sky-950/20 px-3.5 py-2 transition-all focus-within:border-sky-500/80 focus-within:ring-2 focus-within:ring-sky-500/20">
+        <Search className="w-4 h-4 text-slate-400 mr-2.5 shrink-0" />
         <input
           ref={inputRef}
           type="text"
@@ -77,8 +78,8 @@ export const TopSearch: React.FC = () => {
           }}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
-          placeholder="Search thoughts, tags, or concepts..."
-          className="w-full bg-transparent text-sm text-slate-100 placeholder-slate-400 outline-none font-medium"
+          placeholder="Search stars, PDFs, notes, or tags..."
+          className="w-full bg-transparent text-xs sm:text-sm text-slate-100 placeholder-slate-400 outline-none font-medium"
         />
 
         {searchQuery ? (
@@ -103,7 +104,7 @@ export const TopSearch: React.FC = () => {
 
       {/* Autocomplete Dropdown List */}
       {isOpen && matchingNodes.length > 0 && (
-        <div className="mt-2 bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl overflow-hidden divide-y divide-slate-800/60 animate-fade-in">
+        <div className="absolute left-0 right-0 mt-2 bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl overflow-hidden divide-y divide-slate-800/60 z-40">
           {matchingNodes.map((node, index) => {
             const isHighlighted = index === selectedIndex;
             return (
@@ -111,7 +112,7 @@ export const TopSearch: React.FC = () => {
                 key={node.id}
                 onClick={() => handleSelectNode(node)}
                 onMouseEnter={() => setSelectedIndex(index)}
-                className={`w-full flex items-center justify-between p-3.5 text-left transition ${
+                className={`w-full flex items-center justify-between p-3 text-left transition cursor-pointer ${
                   isHighlighted ? 'bg-sky-500/10 text-sky-200' : 'text-slate-300 hover:bg-slate-800/50'
                 }`}
               >
@@ -128,7 +129,7 @@ export const TopSearch: React.FC = () => {
 
                 <div className="flex items-center gap-2 shrink-0 ml-3">
                   <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700/60">
-                    {node.category}
+                    {node.sourceType === 'pdf' ? 'PDF' : node.category}
                   </span>
                   <ArrowRight className="w-3 h-3 text-slate-500" />
                 </div>

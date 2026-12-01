@@ -1,8 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { X, Sparkles, Tag, Calendar, Edit3, Trash2, Check, ArrowRight, Link2, ExternalLink, Globe, Video } from 'lucide-react';
+import {
+  X,
+  Sparkles,
+  Tag,
+  Calendar,
+  Edit3,
+  Trash2,
+  Check,
+  ArrowRight,
+  Link2,
+  ExternalLink,
+  Globe,
+  Video,
+  FileText,
+  Download,
+} from 'lucide-react';
 import { useSpatialStore } from '../../store/useSpatialStore';
 import { useKnowledgeStore } from '../../store/useKnowledgeStore';
 import { CategoryType } from '../../types';
+import { formatBytes } from '../../engine/documentParser';
 
 export const DetailDrawer: React.FC = () => {
   const { selectedNodeId, isDetailDrawerOpen, closeDetailDrawer, flyToNode } = useSpatialStore();
@@ -10,7 +26,6 @@ export const DetailDrawer: React.FC = () => {
 
   const activeNode = nodes.find((n) => n.id === selectedNodeId);
 
-  // Edit Mode States
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editSummary, setEditSummary] = useState('');
@@ -33,7 +48,6 @@ export const DetailDrawer: React.FC = () => {
 
   if (!isDetailDrawerOpen || !activeNode) return null;
 
-  // Find connected neighbor nodes
   const connectedNeighbors = edges
     .filter((e) => e.sourceId === activeNode.id || e.targetId === activeNode.id)
     .map((e) => {
@@ -41,7 +55,10 @@ export const DetailDrawer: React.FC = () => {
       const neighborNode = nodes.find((n) => n.id === neighborId);
       return { edge: e, neighborNode };
     })
-    .filter((item): item is { edge: typeof item.edge; neighborNode: typeof activeNode } => !!item.neighborNode);
+    .filter(
+      (item): item is { edge: typeof item.edge; neighborNode: typeof activeNode } =>
+        !!item.neighborNode
+    );
 
   const handleSaveEdit = () => {
     if (!editTitle.trim()) return;
@@ -61,8 +78,20 @@ export const DetailDrawer: React.FC = () => {
     closeDetailDrawer();
   };
 
-  // Helper to detect URL type (YouTube, Docs, Web)
-  const isYouTube = activeNode.sourceUri && (activeNode.sourceUri.includes('youtube.com') || activeNode.sourceUri.includes('youtu.be'));
+  const handleExportMarkdown = () => {
+    const md = `# ${activeNode.title}\nCategory: ${activeNode.category}\nTags: ${activeNode.tags.join(', ')}\n${activeNode.sourceUri ? `Source: ${activeNode.sourceUri}\n` : ''}\n---\n\n${activeNode.rawContent}`;
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${activeNode.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const isYouTube =
+    activeNode.sourceUri &&
+    (activeNode.sourceUri.includes('youtube.com') || activeNode.sourceUri.includes('youtu.be'));
 
   return (
     <div className="absolute top-0 right-0 z-30 h-full w-full max-w-md bg-slate-900/95 backdrop-blur-2xl border-l border-slate-800 shadow-2xl flex flex-col transition-all duration-300">
@@ -76,11 +105,23 @@ export const DetailDrawer: React.FC = () => {
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             {activeNode.category}
           </span>
+          {activeNode.tier && (
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700/60 capitalize">
+              {activeNode.tier} Star
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5">
           {!isEditing ? (
             <>
+              <button
+                onClick={handleExportMarkdown}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
+                title="Export as Markdown"
+              >
+                <Download className="w-3.5 h-3.5" />
+              </button>
               <button
                 onClick={() => setIsEditing(true)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition text-xs flex items-center gap-1"
@@ -126,7 +167,7 @@ export const DetailDrawer: React.FC = () => {
 
           <button
             onClick={closeDetailDrawer}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition ml-2"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition ml-1"
           >
             <X className="w-4 h-4" />
           </button>
@@ -134,9 +175,8 @@ export const DetailDrawer: React.FC = () => {
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+      <div className="flex-1 overflow-y-auto p-6 space-y-5">
         {isEditing ? (
-          /* Edit Form */
           <div className="space-y-4">
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
@@ -164,7 +204,7 @@ export const DetailDrawer: React.FC = () => {
 
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                Source URL (YouTube / Blog / Article)
+                Source URL (YouTube / Blog / Docs)
               </label>
               <input
                 type="url"
@@ -177,7 +217,7 @@ export const DetailDrawer: React.FC = () => {
 
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                Category
+                Galaxy Category
               </label>
               <select
                 value={editCategory}
@@ -196,24 +236,46 @@ export const DetailDrawer: React.FC = () => {
                 Content
               </label>
               <textarea
-                rows={5}
+                rows={7}
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-xs font-mono text-slate-200 outline-none focus:border-sky-500 resize-none"
+                className="w-full px-3 py-2 bg-slate-950/80 border border-slate-700 rounded-lg text-xs font-mono text-slate-200 outline-none focus:border-sky-500 resize-y"
               />
             </div>
           </div>
         ) : (
-          /* Normal View */
           <>
             <div>
               <h2 className="text-xl font-bold text-slate-100 tracking-tight leading-snug">
                 {activeNode.title}
               </h2>
-              <p className="mt-2 text-sm text-slate-400 leading-relaxed">
-                {activeNode.summary}
-              </p>
+              <p className="mt-2 text-sm text-slate-400 leading-relaxed">{activeNode.summary}</p>
             </div>
+
+            {/* Uploaded PDF / Documentation Metadata Card */}
+            {activeNode.fileMetadata && (
+              <div className="flex items-center justify-between p-3 rounded-xl bg-rose-950/25 border border-rose-500/30 text-rose-200">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="p-2 rounded-lg bg-rose-500/20 text-rose-400 shrink-0">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      {activeNode.fileMetadata.fileName}
+                    </div>
+                    <div className="text-[11px] text-slate-400 font-mono">
+                      {formatBytes(activeNode.fileMetadata.fileSize)}
+                      {activeNode.fileMetadata.pageCount
+                        ? ` • ${activeNode.fileMetadata.pageCount} pages`
+                        : ''}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0">
+                  {activeNode.sourceType}
+                </span>
+              </div>
+            )}
 
             {/* Clickable External Source Link */}
             {activeNode.sourceUri && (
@@ -235,7 +297,7 @@ export const DetailDrawer: React.FC = () => {
                   )}
                   <div className="min-w-0">
                     <div className="text-xs font-semibold truncate">
-                      {isYouTube ? 'Watch Video / YouTube Source' : 'Open External Article / Website'}
+                      {isYouTube ? 'Watch Video / YouTube Source' : 'Open External Article / Docs'}
                     </div>
                     <div className="text-[11px] text-slate-400 font-mono truncate">
                       {activeNode.sourceUri}
@@ -246,12 +308,12 @@ export const DetailDrawer: React.FC = () => {
               </a>
             )}
 
-            {/* Note Content */}
-            <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80">
+            {/* Note / Extracted Document Content */}
+            <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 max-h-72 overflow-y-auto">
               <div className="text-xs font-semibold uppercase text-slate-500 mb-2">
-                Ingested Content & Notes
+                {activeNode.fileMetadata ? 'Extracted Document Text' : 'Ingested Content & Notes'}
               </div>
-              <p className="text-sm text-slate-300 leading-relaxed font-mono whitespace-pre-wrap">
+              <p className="text-xs text-slate-300 leading-relaxed font-mono whitespace-pre-wrap">
                 {activeNode.rawContent}
               </p>
             </div>
@@ -282,27 +344,34 @@ export const DetailDrawer: React.FC = () => {
             <div className="pt-2 border-t border-slate-800/80">
               <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
                 <Link2 className="w-3.5 h-3.5 text-sky-400" />
-                <span>Connected Thoughts ({connectedNeighbors.length})</span>
+                <span>Connected Stars ({connectedNeighbors.length})</span>
               </div>
 
               {connectedNeighbors.length === 0 ? (
-                <p className="text-xs text-slate-500 italic">No connected nodes yet. Add shared tags to form synaptic links.</p>
+                <p className="text-xs text-slate-500 italic">
+                  No connected stars yet. Add shared tags or [[WikiLinks]] to form neural arcs.
+                </p>
               ) : (
                 <div className="space-y-2">
                   {connectedNeighbors.map(({ edge, neighborNode }) => (
                     <button
                       key={edge.id}
                       onClick={() => flyToNode(neighborNode.id, neighborNode.position)}
-                      className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-950/40 hover:bg-slate-800/60 border border-slate-800/60 hover:border-sky-500/40 text-left transition group"
+                      className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-950/40 hover:bg-slate-800/60 border border-slate-800/60 hover:border-sky-500/40 text-left transition group cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
                           className="w-2 h-2 rounded-full shrink-0"
                           style={{ backgroundColor: neighborNode.colorHex }}
                         />
-                        <span className="text-xs font-medium text-slate-200 truncate group-hover:text-sky-300 transition">
-                          {neighborNode.title}
-                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-slate-200 truncate group-hover:text-sky-300 transition">
+                            {neighborNode.title}
+                          </div>
+                          {edge.reason && (
+                            <div className="text-[10px] text-slate-500 truncate">{edge.reason}</div>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0 ml-2">
                         <span className="text-[10px] text-slate-500 font-mono">
@@ -325,7 +394,7 @@ export const DetailDrawer: React.FC = () => {
           <Sparkles className="w-4 h-4 text-sky-400 shrink-0" />
           <input
             type="text"
-            placeholder="Ask Gemini about this thought..."
+            placeholder="Ask Gemini about this star (Sprint 4)..."
             className="w-full bg-transparent text-xs text-slate-200 placeholder-slate-500 outline-none"
           />
         </div>

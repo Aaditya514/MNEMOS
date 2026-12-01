@@ -1,11 +1,22 @@
 export type CategoryType = 'ideas' | 'reflections' | 'conversations' | 'knowledge';
 
-export type SourceType = 'notes' | 'email' | 'transcript' | 'bookmark' | 'manual';
+export type SourceType = 'notes' | 'email' | 'transcript' | 'bookmark' | 'pdf' | 'markdown' | 'manual';
+
+export type CameraPreset = 'studio' | 'galaxy' | 'focused';
+
+export type NodeImportanceTier = 'landmark' | 'core' | 'satellite';
 
 export interface SpatialCoordinate3D {
   x: number;
   y: number;
   z: number;
+}
+
+export interface FileMetadata {
+  fileName: string;
+  fileSize: number; // bytes
+  pageCount?: number;
+  mimeType: string;
 }
 
 export interface MnemosNode {
@@ -15,20 +26,23 @@ export interface MnemosNode {
   rawContent: string;
   category: CategoryType;
   tags: string[];
+  wikiLinks?: string[];
   sourceType: SourceType;
   sourceUri?: string;
-  
+  fileMetadata?: FileMetadata;
+
   // 3D Spatial Attributes
   position: SpatialCoordinate3D;
   targetPosition: SpatialCoordinate3D;
   velocity: SpatialCoordinate3D;
   radius: number;
   colorHex: string;
-  
+  tier?: NodeImportanceTier;
+
   // Semantic Vector Metadata
   embedding?: number[];
   clusterId?: string;
-  
+
   createdAt: number;
   updatedAt: number;
 }
@@ -40,6 +54,7 @@ export interface MnemosEdge {
   similarityWeight: number; // 0.0 to 1.0
   pulsePhase: number;       // 0.0 to 1.0
   isActive: boolean;
+  reason?: string;
 }
 
 export interface SpatialAnchor {
