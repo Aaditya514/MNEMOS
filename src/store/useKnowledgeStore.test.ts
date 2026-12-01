@@ -50,7 +50,7 @@ describe('useKnowledgeStore CRUD & Persistence', () => {
       (e) => e.sourceId === created.id || e.targetId === created.id
     );
     expect(createdEdges.length).toBeGreaterThanOrEqual(1);
-    expect(storageState.getItem('mnemos-knowledge-store')).toBeTruthy();
+    expect(storageState.getItem('mnemos-knowledge-store-v3')).toBeTruthy();
   });
 
   it('updates node fields & tags and recalculates synaptic edges', () => {

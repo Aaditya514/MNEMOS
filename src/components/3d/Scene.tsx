@@ -1,6 +1,10 @@
 import React from 'react';
 import { Canvas } from '@react-three/fiber';
-import { GroundRoom } from './GroundRoom';
+import { AuroraSky } from './AuroraSky';
+import { VinlandTerrain } from './VinlandTerrain';
+import { VillageBuildings } from './VillageBuildings';
+import { VillageTravelers } from './VillageTravelers';
+import { WalkableAvatar } from './WalkableAvatar';
 import { Constellation } from './Constellation';
 import { CameraRig } from './CameraRig';
 import { useSpatialStore } from '../../store/useSpatialStore';
@@ -11,32 +15,39 @@ export const Scene: React.FC = () => {
   return (
     <div className="w-full h-full absolute inset-0 z-0">
       <Canvas
-        camera={{ position: [0, 22, 55], fov: 60 }}
+        camera={{ position: [-24, 19, 28], fov: 54 }}
         gl={{ antialias: true, alpha: false }}
         shadows
         onPointerMissed={() => {
-          // Clicking empty space deselects node and unlocks camera
           resetView();
         }}
       >
-        <color attach="background" args={['#030712']} />
-        
-        {/* Deep space fog for infinite celestial atmosphere */}
-        <fog attach="fog" args={['#030712', 30, 200]} />
+        {/* Deep Nordic Twilight Sky */}
+        <color attach="background" args={['#070d1f']} />
+        <fog attach="fog" args={['#070d1f', 48, 175]} />
 
-        {/* Ambient & Directional Lighting */}
-        <ambientLight intensity={0.4} />
+        {/* Twilight Moon / Aurora Ambient + Warm Village Lighting */}
+        <ambientLight intensity={0.48} color="#94a3b8" />
+        <hemisphereLight args={['#38bdf8', '#1e293b', 0.45]} />
         <directionalLight
-          position={[15, 30, 20]}
-          intensity={1.2}
+          position={[-20, 42, 24]}
+          intensity={1.15}
+          color="#cbd5e1"
           castShadow
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}
+          shadow-camera-left={-35}
+          shadow-camera-right={35}
+          shadow-camera-top={35}
+          shadow-camera-bottom={-35}
         />
-        <pointLight position={[0, 8, 0]} intensity={2.5} color="#38bdf8" distance={25} />
 
-        {/* 3D Scene Layers */}
-        <GroundRoom />
+        {/* 3D Vinland Memory Village Layers */}
+        <AuroraSky />
+        <VinlandTerrain />
+        <VillageBuildings />
+        <VillageTravelers />
+        <WalkableAvatar />
         <Constellation />
         <CameraRig />
       </Canvas>
