@@ -43,8 +43,7 @@ export const FilterPills: React.FC = () => {
   const { openBlueprint } = useSpatialStore();
 
   return (
-    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-slate-950/85 backdrop-blur-xl border border-slate-800/90 rounded-2xl shadow-2xl shadow-black/60 max-w-[95vw] overflow-x-auto">
-      {/* Category Pills */}
+    <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-slate-950/80 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/70 max-w-[95vw] overflow-x-auto">
       {CATEGORIES.map((cat) => {
         const Icon = cat.icon;
         const isActive = activeCategories[cat.id];
@@ -56,7 +55,7 @@ export const FilterPills: React.FC = () => {
             onClick={() => toggleCategory(cat.id)}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 cursor-pointer ${
               isActive
-                ? 'bg-slate-900/90 text-slate-100 border border-slate-700/60 shadow-sm'
+                ? 'bg-slate-900/90 text-slate-100 border border-white/15 shadow-sm'
                 : 'text-slate-500 hover:text-slate-300 border border-transparent opacity-60'
             }`}
           >
@@ -72,21 +71,18 @@ export const FilterPills: React.FC = () => {
         );
       })}
 
-      {/* Vertical Divider */}
-      <div className="w-[1px] h-4 bg-slate-800 mx-1 shrink-0" />
+      <div className="w-[1px] h-4 bg-white/10 mx-1 shrink-0" />
 
-      {/* Brain Blueprint Modal Button (From Magan Chin's Substack UI) */}
       <button
         onClick={openBlueprint}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/60 hover:bg-slate-800 border border-slate-700/70 text-xs font-medium text-sky-300 transition shrink-0 cursor-pointer"
-        title="Open Brain Blueprint & Lifecycle Guide"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/70 hover:bg-slate-800 border border-white/10 text-xs font-medium text-emerald-300 transition shrink-0 cursor-pointer"
+        title="Open Village Blueprint & Controls Guide"
       >
-        <Navigation className="w-3.5 h-3.5 text-sky-400" />
-        <span className="hidden md:inline">Brain Blueprint</span>
+        <Navigation className="w-3.5 h-3.5 text-emerald-400" />
+        <span className="hidden md:inline">Blueprint</span>
       </button>
 
-      {/* WASD Indicator */}
-      <div className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/50 border border-slate-800/80 text-[10px] font-mono font-semibold tracking-wider text-slate-400 shrink-0">
+      <div className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/60 border border-white/10 text-[10px] font-mono font-semibold tracking-wider text-slate-400 shrink-0">
         <span>WASD</span>
       </div>
     </div>

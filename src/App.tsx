@@ -1,11 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Home, Sparkles, Tag, UploadCloud, RotateCcw, Footprints } from 'lucide-react';
+import {
+  Plus,
+  Home,
+  Sparkles,
+  Tag,
+  UploadCloud,
+  RotateCcw,
+  Footprints,
+  Sun,
+  Moon,
+} from 'lucide-react';
 import { Scene } from './components/3d/Scene';
 import { TopSearch } from './components/hud/TopSearch';
 import { FilterPills } from './components/hud/FilterPills';
 import { DetailDrawer } from './components/hud/DetailDrawer';
 import { CaptureModal } from './components/hud/CaptureModal';
 import { BrainBlueprintModal } from './components/hud/BrainBlueprintModal';
+import { HouseEntryHUD } from './components/hud/HouseEntryHUD';
 import { useSpatialStore } from './store/useSpatialStore';
 import { useKnowledgeStore } from './store/useKnowledgeStore';
 
@@ -17,11 +28,14 @@ export const App: React.FC = () => {
     setCameraPreset,
     showAllLabels,
     toggleShowAllLabels,
+    timeOfDay,
+    toggleTimeOfDay,
   } = useSpatialStore();
   const { nodes, resetToSampleData } = useKnowledgeStore();
 
   const [isDraggingFileOverCanvas, setIsDraggingFileOverCanvas] = useState(false);
 
+  const isMorning = timeOfDay === 'morning';
   const docCount = nodes.filter(
     (n) => n.sourceType === 'pdf' || n.sourceType === 'markdown' || !!n.fileMetadata
   ).length;
@@ -32,22 +46,23 @@ export const App: React.FC = () => {
       const isInputFocused =
         activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
 
-      if (
-        (e.key.toLowerCase() === 'n' || e.key.toLowerCase() === 'c') &&
-        !isInputFocused &&
-        !isCaptureModalOpen
-      ) {
+      if (isInputFocused || isCaptureModalOpen) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'n' || key === 'c') {
         e.preventDefault();
         openCaptureModal();
-      }
-      if (e.key === 'Tab' && !isInputFocused && !isCaptureModalOpen) {
+      } else if (key === 'm') {
+        e.preventDefault();
+        toggleTimeOfDay();
+      } else if (e.key === 'Tab') {
         e.preventDefault();
         setCameraPreset(cameraPreset === 'village' ? 'sky' : 'village');
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [openCaptureModal, isCaptureModalOpen, cameraPreset, setCameraPreset]);
+  }, [openCaptureModal, isCaptureModalOpen, cameraPreset, setCameraPreset, toggleTimeOfDay]);
 
   return (
     <main
@@ -82,41 +97,68 @@ export const App: React.FC = () => {
             Drop PDF or Documentation File
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Extracts text & tags locally and sends a Lantern to your Vinland Memory Village
+            Extracts text &amp; tags locally and spawns a Lantern in your Vinland Memory Village
           </p>
         </div>
       )}
 
-      {/* Top Cyber-Luxury HUD Bar */}
-      <header className="absolute top-5 left-5 right-5 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
-        {/* Left: Brand & Local Village Status Badge */}
+      {/* Top Nordic-Cyber Glass HUD Bar */}
+      <header className="absolute top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-2.5 pointer-events-none">
+        {/* Left: Brand & Live Village Status Pill */}
         <div className="flex items-center gap-2 pointer-events-auto">
-          <div className="flex items-center gap-2.5 px-3.5 py-2 bg-slate-950/75 backdrop-blur-xl border border-slate-800/90 rounded-2xl shadow-xl">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <h1 className="text-xs font-bold tracking-wider uppercase text-slate-200">
-              MNEMOS <span className="text-slate-500 font-normal">v0.3.0</span>
+          <div className="flex items-center gap-2.5 px-3.5 py-2 bg-slate-950/75 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl">
+            <span
+              className={`w-2.5 h-2.5 rounded-full animate-pulse ${
+                isMorning ? 'bg-amber-400' : 'bg-emerald-400'
+              }`}
+            />
+            <h1 className="text-xs font-bold tracking-wider uppercase text-slate-100">
+              MNEMOS <span className="text-slate-400 font-normal">v0.3.0</span>
             </h1>
-            <span className="hidden sm:inline-flex items-center gap-1.5 pl-2 ml-1 border-l border-slate-800 text-[11px] font-mono text-emerald-400">
+            <span className="hidden sm:inline-flex items-center gap-1.5 pl-2.5 ml-0.5 border-l border-white/10 text-[11px] font-mono text-emerald-300">
               {nodes.length} Lanterns • {docCount} Docs
             </span>
           </div>
         </div>
 
-        {/* Center: Search Bar */}
-        <div className="flex-1 flex justify-center min-w-[240px]">
+        {/* Center: Glass Search Bar */}
+        <div className="flex-1 flex justify-center min-w-[230px]">
           <TopSearch />
         </div>
 
-        {/* Right: Camera Presets + Labels Toggle + Capture/Upload Button */}
+        {/* Right: Morning/Night + Camera Presets + Labels + Capture/PDF */}
         <div className="flex items-center gap-2 pointer-events-auto">
+          {/* Morning / Aurora Night Switcher */}
+          <button
+            onClick={toggleTimeOfDay}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-medium backdrop-blur-2xl border shadow-xl transition cursor-pointer ${
+              isMorning
+                ? 'bg-amber-400/20 text-amber-200 border-amber-300/50 hover:bg-amber-400/30'
+                : 'bg-slate-950/75 text-indigo-200 border-white/10 hover:border-indigo-400/50'
+            }`}
+            title="Switch between Morning Sun and Aurora Night (Hotkey: M)"
+          >
+            {isMorning ? (
+              <>
+                <Sun className="w-3.5 h-3.5 text-amber-300" />
+                <span className="hidden sm:inline">Morning</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-3.5 h-3.5 text-indigo-300" />
+                <span className="hidden sm:inline">Night</span>
+              </>
+            )}
+          </button>
+
           {/* Camera Preset Switcher (Village / Walk / Sky) */}
-          <div className="hidden lg:flex items-center p-1 bg-slate-950/80 backdrop-blur-xl border border-slate-800/90 rounded-2xl shadow-xl">
+          <div className="hidden lg:flex items-center p-1 bg-slate-950/75 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-xl">
             <button
               onClick={() => setCameraPreset('village')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer ${
                 cameraPreset === 'village'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
+                  : 'text-slate-400 hover:text-slate-100 border border-transparent'
               }`}
             >
               <Home className="w-3.5 h-3.5" />
@@ -126,8 +168,8 @@ export const App: React.FC = () => {
               onClick={() => setCameraPreset('walk')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer ${
                 cameraPreset === 'walk'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
+                  : 'text-slate-400 hover:text-slate-100 border border-transparent'
               }`}
             >
               <Footprints className="w-3.5 h-3.5" />
@@ -137,22 +179,22 @@ export const App: React.FC = () => {
               onClick={() => setCameraPreset('sky')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer ${
                 cameraPreset === 'sky' || cameraPreset === 'focused'
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'bg-sky-500/25 text-sky-200 border border-sky-400/50'
+                  : 'text-slate-400 hover:text-slate-100 border border-transparent'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Aurora Sky</span>
+              <span>Sky</span>
             </button>
           </div>
 
-          {/* Anti-Clutter Label Mode Toggle */}
+          {/* Anti-Clutter Label Toggle */}
           <button
             onClick={toggleShowAllLabels}
-            className={`hidden md:flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-medium backdrop-blur-xl border transition cursor-pointer ${
+            className={`hidden md:flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-medium backdrop-blur-2xl border shadow-xl transition cursor-pointer ${
               showAllLabels
-                ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
-                : 'bg-slate-950/75 text-slate-400 hover:text-slate-200 border-slate-800/90'
+                ? 'bg-sky-500/25 text-sky-200 border-sky-400/50'
+                : 'bg-slate-950/75 text-slate-300 hover:text-white border-white/10'
             }`}
             title="Toggle between On-Demand Anti-Clutter Labels and Show All Labels"
           >
@@ -163,7 +205,7 @@ export const App: React.FC = () => {
           {/* Capture / Upload PDF Action */}
           <button
             onClick={() => openCaptureModal()}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-400 to-cyan-300 hover:from-emerald-300 hover:to-cyan-200 text-slate-950 font-semibold text-xs rounded-2xl shadow-lg shadow-emerald-500/20 transition active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-400 to-cyan-300 hover:from-emerald-300 hover:to-cyan-200 text-slate-950 font-semibold text-xs rounded-2xl shadow-lg shadow-emerald-500/25 transition active:scale-95 cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Capture / PDF</span>
@@ -176,7 +218,7 @@ export const App: React.FC = () => {
 
       {/* Empty Sky State Banner */}
       {nodes.length === 0 && (
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-full max-w-sm p-6 rounded-2xl bg-slate-900/85 backdrop-blur-xl border border-slate-800 text-center shadow-2xl">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-full max-w-sm p-6 rounded-2xl bg-slate-950/90 backdrop-blur-2xl border border-white/10 text-center shadow-2xl">
           <div className="mx-auto w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3">
             <Sparkles className="w-5 h-5" />
           </div>
@@ -203,7 +245,8 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* Other Glassmorphic Modals & Drawers */}
+      {/* Contextual House Entry Panel + Glassmorphic HUD Overlays */}
+      <HouseEntryHUD />
       <FilterPills />
       <DetailDrawer />
       <CaptureModal />

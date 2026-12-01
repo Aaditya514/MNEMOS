@@ -1,6 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useSpatialStore } from '../../store/useSpatialStore';
 
 const AURORA_VERTEX = `
 varying vec2 vUv;
@@ -39,11 +40,9 @@ void main() {
   float wave2 = noise(vec2(vUv.x * 11.0 - uTime * 0.16, vUv.y * 3.0 + uTime * 0.05));
   float ribbons = smoothstep(0.28, 0.88, wave1 * 0.65 + wave2 * 0.45);
 
-  // Soft vertical curtain fade
   float vertFade = sin(vUv.y * 3.14159);
   vertFade = pow(max(0.0, vertFade), 1.35);
 
-  // Emerald green lower edge blending into violet/magenta upper curtain (matching Vinland artwork)
   vec3 emerald = vec3(0.15, 0.95, 0.68);
   vec3 violet = vec3(0.75, 0.32, 0.95);
   vec3 color = mix(emerald, violet, smoothstep(0.25, 0.82, vUv.y + wave2 * 0.2));
@@ -73,6 +72,9 @@ function createStarSprite(): THREE.CanvasTexture {
 }
 
 export const AuroraSky: React.FC = () => {
+  const { timeOfDay } = useSpatialStore();
+  const isMorning = timeOfDay === 'morning';
+
   const auroraMat1 = useRef<THREE.ShaderMaterial>(null);
   const auroraMat2 = useRef<THREE.ShaderMaterial>(null);
   const starsRef = useRef<THREE.Points>(null);
@@ -85,7 +87,7 @@ export const AuroraSky: React.FC = () => {
     for (let i = 0; i < count; i++) {
       const r = 95 + Math.random() * 110;
       const theta = Math.random() * Math.PI * 2;
-      const phi = Math.random() * Math.PI * 0.48; // Upper hemisphere sky
+      const phi = Math.random() * Math.PI * 0.48;
       arr[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       arr[i * 3 + 1] = Math.max(12, r * Math.cos(phi));
       arr[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -97,11 +99,42 @@ export const AuroraSky: React.FC = () => {
   const uniforms2 = useMemo(() => ({ uTime: { value: 12.5 } }), []);
 
   useFrame((state, delta) => {
+    if (isMorning) return;
     const t = state.clock.elapsedTime;
     if (auroraMat1.current) auroraMat1.current.uniforms.uTime.value = t;
     if (auroraMat2.current) auroraMat2.current.uniforms.uTime.value = t + 12.5;
     if (starsRef.current) starsRef.current.rotation.y += delta * 0.004;
   });
+
+  if (isMorning) {
+    return (
+      <group>
+        {/* Warm Golden Morning Sun Rising Over the Fjord Mountains */}
+        <group position={[36, 42, -88]}>
+          <mesh>
+            <sphereGeometry args={[7.5, 24, 24]} />
+            <meshBasicMaterial color="#fef08a" />
+          </mesh>
+          <mesh scale={1.85}>
+            <sphereGeometry args={[7.5, 24, 24]} />
+            <meshBasicMaterial color="#fde047" transparent opacity={0.22} />
+          </mesh>
+        </group>
+
+        {/* Soft Drifting Morning Clouds */}
+        {[
+          [-32, 34, -52, 16, 4.5],
+          [12, 38, -62, 22, 5.2],
+          [48, 32, -45, 18, 4.0],
+        ].map(([x, y, z, w, h], idx) => (
+          <mesh key={idx} position={[x, y, z]}>
+            <boxGeometry args={[w, h * 0.45, 4.5]} />
+            <meshBasicMaterial color="#f8fafc" transparent opacity={0.52} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
 
   return (
     <group>

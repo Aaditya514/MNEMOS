@@ -10,7 +10,8 @@ import { CameraRig } from './CameraRig';
 import { useSpatialStore } from '../../store/useSpatialStore';
 
 export const Scene: React.FC = () => {
-  const { resetView } = useSpatialStore();
+  const { resetView, timeOfDay } = useSpatialStore();
+  const isMorning = timeOfDay === 'morning';
 
   return (
     <div className="w-full h-full absolute inset-0 z-0">
@@ -22,17 +23,26 @@ export const Scene: React.FC = () => {
           resetView();
         }}
       >
-        {/* Deep Nordic Twilight Sky */}
-        <color attach="background" args={['#070d1f']} />
-        <fog attach="fog" args={['#070d1f', 48, 175]} />
+        {/* Dynamic Nordic Sky & Horizon Fog (Morning Golden Dawn vs Aurora Night) */}
+        <color attach="background" args={[isMorning ? '#6ba3c9' : '#070d1f']} />
+        <fog attach="fog" args={[isMorning ? '#a4cae0' : '#070d1f', 52, 185]} />
 
-        {/* Twilight Moon / Aurora Ambient + Warm Village Lighting */}
-        <ambientLight intensity={0.48} color="#94a3b8" />
-        <hemisphereLight args={['#38bdf8', '#1e293b', 0.45]} />
+        {/* Ambient + Directional Lighting */}
+        <ambientLight
+          intensity={isMorning ? 0.85 : 0.48}
+          color={isMorning ? '#fef3c7' : '#94a3b8'}
+        />
+        <hemisphereLight
+          args={[
+            isMorning ? '#bae6fd' : '#38bdf8',
+            isMorning ? '#3f6212' : '#1e293b',
+            isMorning ? 0.75 : 0.45,
+          ]}
+        />
         <directionalLight
-          position={[-20, 42, 24]}
-          intensity={1.15}
-          color="#cbd5e1"
+          position={isMorning ? [30, 48, -28] : [-20, 42, 24]}
+          intensity={isMorning ? 2.15 : 1.15}
+          color={isMorning ? '#fde68a' : '#cbd5e1'}
           castShadow
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}

@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import { CameraPreset, SpatialCoordinate3D } from '../types';
+import { CameraPreset, SpatialCoordinate3D, TimeOfDay, VillageZoneId } from '../types';
 
 interface SpatialState {
   cameraPreset: CameraPreset;
+  timeOfDay: TimeOfDay;
   activeCameraTarget: SpatialCoordinate3D | null;
   selectedNodeId: string | null;
   hoveredNodeId: string | null;
@@ -16,8 +17,11 @@ interface SpatialState {
   avatarPosition: SpatialCoordinate3D;
   avatarYaw: number;
   isAvatarWalking: boolean;
+  enteredZone: VillageZoneId | null;
 
   setCameraPreset: (preset: CameraPreset) => void;
+  setTimeOfDay: (mode: TimeOfDay) => void;
+  toggleTimeOfDay: () => void;
   flyToNode: (nodeId: string, position: SpatialCoordinate3D) => void;
   stopFlying: () => void;
   resetView: () => void;
@@ -30,11 +34,18 @@ interface SpatialState {
   closeBlueprint: () => void;
   toggleShowAllLabels: () => void;
   clearPendingDroppedFile: () => void;
-  setAvatarTransform: (pos: SpatialCoordinate3D, yaw: number, walking: boolean) => void;
+  setAvatarTransform: (
+    pos: SpatialCoordinate3D,
+    yaw: number,
+    walking: boolean,
+    enteredZone: VillageZoneId | null
+  ) => void;
+  clearEnteredZone: () => void;
 }
 
 export const useSpatialStore = create<SpatialState>((set) => ({
   cameraPreset: 'village',
+  timeOfDay: 'night',
   activeCameraTarget: null,
   selectedNodeId: null,
   hoveredNodeId: null,
@@ -48,6 +59,7 @@ export const useSpatialStore = create<SpatialState>((set) => ({
   avatarPosition: { x: 1.5, y: 0, z: 6.5 },
   avatarYaw: Math.PI,
   isAvatarWalking: false,
+  enteredZone: null,
 
   setCameraPreset: (preset) =>
     set((state) => ({
@@ -57,6 +69,10 @@ export const useSpatialStore = create<SpatialState>((set) => ({
         ? { selectedNodeId: null, isDetailDrawerOpen: false, activeCameraTarget: null }
         : { activeCameraTarget: state.activeCameraTarget }),
     })),
+
+  setTimeOfDay: (mode) => set({ timeOfDay: mode }),
+  toggleTimeOfDay: () =>
+    set((state) => ({ timeOfDay: state.timeOfDay === 'night' ? 'morning' : 'night' })),
 
   flyToNode: (nodeId, position) =>
     set({
@@ -106,6 +122,7 @@ export const useSpatialStore = create<SpatialState>((set) => ({
   closeBlueprint: () => set({ isBlueprintOpen: false }),
   toggleShowAllLabels: () => set((state) => ({ showAllLabels: !state.showAllLabels })),
   clearPendingDroppedFile: () => set({ pendingDroppedFile: null }),
-  setAvatarTransform: (pos, yaw, walking) =>
-    set({ avatarPosition: pos, avatarYaw: yaw, isAvatarWalking: walking }),
+  setAvatarTransform: (pos, yaw, walking, enteredZone) =>
+    set({ avatarPosition: pos, avatarYaw: yaw, isAvatarWalking: walking, enteredZone }),
+  clearEnteredZone: () => set({ enteredZone: null }),
 }));

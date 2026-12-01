@@ -4,6 +4,10 @@ export type SourceType = 'notes' | 'email' | 'transcript' | 'bookmark' | 'pdf' |
 
 export type CameraPreset = 'village' | 'walk' | 'sky' | 'focused';
 
+export type TimeOfDay = 'morning' | 'night';
+
+export type VillageZoneId = 'stave' | 'ideas' | 'conversations' | 'knowledge' | 'reflections' | 'dock';
+
 export type NodeImportanceTier = 'landmark' | 'core' | 'satellite';
 
 export interface SpatialCoordinate3D {

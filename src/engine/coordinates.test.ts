@@ -3,11 +3,13 @@ import {
   CATEGORY_CENTROIDS,
   CATEGORY_COLORS,
   calculateCelestialPosition,
+  detectEnteredZone,
   findSemanticConnections,
+  resolveVillageCollision,
 } from './coordinates';
 import { MnemosNode } from '../types';
 
-describe('Celestial Coordinates & Semantic Linking Engine', () => {
+describe('Celestial Coordinates, Village Collisions & Semantic Linking Engine', () => {
   it('places celestial nodes strictly at or above y = 15.0 near their category centroid', () => {
     const categories = ['ideas', 'reflections', 'conversations', 'knowledge'] as const;
 
@@ -34,8 +36,8 @@ describe('Celestial Coordinates & Semantic Linking Engine', () => {
       category: 'ideas',
       tags: ['threejs', 'spatial'],
       sourceType: 'notes',
-      position: { x: 25, y: 35, z: 25 },
-      targetPosition: { x: 25, y: 35, z: 25 },
+      position: { x: 17, y: 18, z: 11 },
+      targetPosition: { x: 17, y: 18, z: 11 },
       velocity: { x: 0, y: 0, z: 0 },
       radius: 1,
       colorHex: CATEGORY_COLORS.ideas,
@@ -66,5 +68,25 @@ describe('Celestial Coordinates & Semantic Linking Engine', () => {
     expect(edges[0].sourceId).toBe('node-a');
     expect(edges[0].targetId).toBe('node-b');
     expect(edges[0].similarityWeight).toBeGreaterThanOrEqual(0.35);
+  });
+
+  it('prevents the avatar from walking through house walls and detects doorway entry', () => {
+    // Attempt to step directly inside the Grand Stave Hall center (0, -3)
+    const pushedOut = resolveVillageCollision(0, -1);
+    expect(Math.abs(pushedOut.x) >= 4.8 || pushedOut.z >= 2.5 || pushedOut.z <= -8.5).toBe(true);
+
+    // Attempt to step inside rotated Builder's Forge (17, 11)
+    const forgePushed = resolveVillageCollision(17, 11);
+    const distFromForgeCenter = Math.hypot(forgePushed.x - 17, forgePushed.z - 11);
+    expect(distFromForgeCenter).toBeGreaterThan(2.5);
+
+    // Standing right at Grand Stave Hall doorway (0, 2.6)
+    expect(detectEnteredZone(0, 2.6)).toBe('stave');
+
+    // Standing at the Fjord Dock pier entrance (-15.5, 10)
+    expect(detectEnteredZone(-15.5, 10)).toBe('dock');
+
+    // Standing in open crossroads (0, 5.5) -> not inside any house
+    expect(detectEnteredZone(0, 5.5)).toBeNull();
   });
 });

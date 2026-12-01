@@ -2,9 +2,10 @@ import React, { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSpatialStore } from '../../store/useSpatialStore';
+import { detectEnteredZone, resolveVillageCollision } from '../../engine/coordinates';
 
 /**
- * Stylized Norse Traveler Avatar controllable with WASD / Arrow Keys
+ * Stylized Norse Traveler Avatar with solid building wall collision & doorway detection
  */
 export const WalkableAvatar: React.FC = () => {
   const avatarGroupRef = useRef<THREE.Group>(null);
@@ -15,8 +16,10 @@ export const WalkableAvatar: React.FC = () => {
   const keysPressed = useRef<Set<string>>(new Set());
   const posRef = useRef(new THREE.Vector3(1.5, 0, 6.5));
   const yawRef = useRef(Math.PI);
+  const lastZoneRef = useRef<string | null>(null);
 
-  const { setAvatarTransform, isCaptureModalOpen, isBlueprintOpen } = useSpatialStore();
+  const { setAvatarTransform, isCaptureModalOpen, isBlueprintOpen, timeOfDay } = useSpatialStore();
+  const isMorning = timeOfDay === 'morning';
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -57,33 +60,40 @@ export const WalkableAvatar: React.FC = () => {
       const nz = moveZ / len;
       const walkSpeed = 8.5 * delta;
 
-      // Apply movement within safe grassy coastal bounds (keeps traveler out of deep fjord)
-      const nextX = THREE.MathUtils.clamp(posRef.current.x + nx * walkSpeed, -15.5, 26);
-      const nextZ = THREE.MathUtils.clamp(posRef.current.z + nz * walkSpeed, -30, 22);
-      posRef.current.set(nextX, 0, nextZ);
+      // Resolve collisions against every house wall so the avatar never clips through!
+      const resolved = resolveVillageCollision(
+        posRef.current.x + nx * walkSpeed,
+        posRef.current.z + nz * walkSpeed
+      );
+      posRef.current.set(resolved.x, 0, resolved.z);
 
-      // Smoothly rotate avatar toward walking direction
       const targetYaw = Math.atan2(nx, nz);
       let diff = targetYaw - yawRef.current;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       yawRef.current += diff * Math.min(1, delta * 10);
 
-      // Walking swing animation
       const walkCycle = state.clock.elapsedTime * 11;
       if (leftLegRef.current) leftLegRef.current.rotation.x = Math.sin(walkCycle) * 0.55;
       if (rightLegRef.current) rightLegRef.current.rotation.x = -Math.sin(walkCycle) * 0.55;
       if (cloakRef.current) cloakRef.current.rotation.x = 0.08 + Math.abs(Math.sin(walkCycle)) * 0.08;
       avatarGroupRef.current.position.y = Math.abs(Math.sin(walkCycle)) * 0.1;
 
+      const enteredZone = detectEnteredZone(resolved.x, resolved.z);
+      lastZoneRef.current = enteredZone;
       setAvatarTransform(
-        { x: posRef.current.x, y: 0, z: posRef.current.z },
+        { x: resolved.x, y: 0, z: resolved.z },
         yawRef.current,
-        true
+        true,
+        enteredZone
       );
     } else {
-      if (leftLegRef.current) leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, 0, delta * 8);
-      if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0, delta * 8);
+      if (leftLegRef.current) {
+        leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, 0, delta * 8);
+      }
+      if (rightLegRef.current) {
+        rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0, delta * 8);
+      }
       avatarGroupRef.current.position.y = THREE.MathUtils.lerp(avatarGroupRef.current.position.y, 0, delta * 8);
     }
 
@@ -126,12 +136,18 @@ export const WalkableAvatar: React.FC = () => {
         <meshStandardMaterial color="#92400e" />
       </mesh>
 
-      {/* Held Traveler's Warm Lantern */}
+      {/* Held Traveler's Warm Lantern (Bright at Night, Dimmed in Morning) */}
       <mesh position={[0.38, 1.12, 0.28]}>
         <sphereGeometry args={[0.1, 10, 10]} />
-        <meshStandardMaterial color="#fde047" emissive="#f59e0b" emissiveIntensity={2.0} />
+        <meshStandardMaterial
+          color="#fde047"
+          emissive="#f59e0b"
+          emissiveIntensity={isMorning ? 0.35 : 2.0}
+        />
       </mesh>
-      <pointLight position={[0.38, 1.25, 0.32]} color="#fbbf24" intensity={1.8} distance={7} />
+      {!isMorning && (
+        <pointLight position={[0.38, 1.25, 0.32]} color="#fbbf24" intensity={1.8} distance={7} />
+      )}
     </group>
   );
 };
