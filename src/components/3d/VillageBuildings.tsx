@@ -107,16 +107,16 @@ export const VillageBuildings: React.FC = () => {
 
         <mesh position={[0, 2.0, 0]} castShadow receiveShadow>
           <boxGeometry args={[7.2, 3.0, 8.4]} />
-          <meshStandardMaterial color="#4a2e19" roughness={0.8} />
+          <meshStandardMaterial color="#734728" roughness={0.78} />
         </mesh>
 
-        <NordicRoof width={8.6} height={3.2} depth={9.8} yOffset={4.6} roofColor="#1c2229" />
+        <NordicRoof width={8.6} height={3.2} depth={9.8} yOffset={4.6} roofColor="#2b3440" />
 
         <mesh position={[0, 5.2, -0.4]} castShadow>
           <boxGeometry args={[4.2, 2.4, 4.6]} />
-          <meshStandardMaterial color="#3d2412" roughness={0.8} />
+          <meshStandardMaterial color="#633c20" roughness={0.78} />
         </mesh>
-        <NordicRoof width={5.2} height={2.8} depth={5.6} yOffset={7.5} roofColor="#151a20" />
+        <NordicRoof width={5.2} height={2.8} depth={5.6} yOffset={7.5} roofColor="#222a33" />
 
         <mesh position={[0, 9.2, -0.4]} castShadow>
           <boxGeometry args={[1.8, 1.8, 1.8]} />

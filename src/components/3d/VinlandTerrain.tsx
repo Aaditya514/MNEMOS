@@ -110,26 +110,30 @@ export const VinlandTerrain: React.FC = () => {
         </mesh>
       )}
 
-      {/* Main Emerald Coastal Meadow */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[12, 0, -6]} receiveShadow>
-        <planeGeometry args={[62, 86]} />
+      {/* Main Emerald Coastal Meadow (wide so fog blends smoothly with zero square edge) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[28, 0, -10]} receiveShadow>
+        <planeGeometry args={[105, 160]} />
         <meshStandardMaterial color={isMorning ? '#497d42' : '#2f5233'} roughness={0.95} />
       </mesh>
 
       {/* Mossy Shoreline Slope Transition */}
-      <mesh position={[-17.5, -0.45, -6]} rotation={[0, 0, 0.22]} receiveShadow>
-        <boxGeometry args={[5.5, 0.9, 86]} />
+      <mesh position={[-21.5, -0.45, -10]} rotation={[0, 0, 0.22]} receiveShadow>
+        <boxGeometry args={[6.5, 0.9, 160]} />
         <meshStandardMaterial color={isMorning ? '#54874b' : '#3c5e3a'} roughness={0.95} />
       </mesh>
 
-      {/* Rolling Grassy Knolls */}
+      {/* Rolling Grassy Knolls & Perimeter Hills */}
       <mesh position={[-17, -0.2, -28]} receiveShadow>
         <cylinderGeometry args={[8.5, 11, 1.4, 20]} />
         <meshStandardMaterial color={isMorning ? '#4f8246' : '#365c39'} roughness={0.92} />
       </mesh>
-      <mesh position={[28, 2.5, -30]} receiveShadow>
-        <coneGeometry args={[16, 12, 7]} />
+      <mesh position={[34, 2.8, -28]} receiveShadow>
+        <coneGeometry args={[20, 14, 7]} />
         <meshStandardMaterial color={isMorning ? '#385e40' : '#253f2c'} roughness={0.95} />
+      </mesh>
+      <mesh position={[44, 3.5, 12]} receiveShadow>
+        <coneGeometry args={[22, 16, 7]} />
+        <meshStandardMaterial color={isMorning ? '#385e40' : '#243c2a'} roughness={0.95} />
       </mesh>
 
       {/* Distant Fjord Mountain Range Silhouettes */}

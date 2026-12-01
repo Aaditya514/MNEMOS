@@ -10,19 +10,20 @@ import {
 import { MnemosNode } from '../types';
 
 describe('Celestial Coordinates, Village Collisions & Semantic Linking Engine', () => {
-  it('places celestial nodes strictly at or above y = 15.0 near their category centroid', () => {
+  it('places village yard lanterns cleanly at lantern post height around each district house', () => {
     const categories = ['ideas', 'reflections', 'conversations', 'knowledge'] as const;
 
     for (const category of categories) {
-      for (let i = 0; i < 10; i++) {
-        const pos = calculateCelestialPosition(category, i, 10);
-        expect(pos.y).toBeGreaterThanOrEqual(15.0);
+      for (let i = 0; i < 6; i++) {
+        const pos = calculateCelestialPosition(category, i, 6);
+        expect(pos.y).toBeGreaterThanOrEqual(1.5);
+        expect(pos.y).toBeLessThanOrEqual(3.5);
 
         const centroid = CATEGORY_CENTROIDS[category];
         const dx = pos.x - centroid.x;
         const dz = pos.z - centroid.z;
         const horizontalDist = Math.sqrt(dx * dx + dz * dz);
-        expect(horizontalDist).toBeLessThanOrEqual(15.0);
+        expect(horizontalDist).toBeLessThanOrEqual(10.0);
       }
     }
   });

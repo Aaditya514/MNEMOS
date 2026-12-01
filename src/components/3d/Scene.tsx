@@ -16,7 +16,7 @@ export const Scene: React.FC = () => {
   return (
     <div className="w-full h-full absolute inset-0 z-0">
       <Canvas
-        camera={{ position: [-24, 19, 28], fov: 54 }}
+        camera={{ position: [-25, 11.5, 25], fov: 54 }}
         gl={{ antialias: true, alpha: false }}
         shadows
         onPointerMissed={() => {
@@ -24,25 +24,25 @@ export const Scene: React.FC = () => {
         }}
       >
         {/* Dynamic Nordic Sky & Horizon Fog (Morning Golden Dawn vs Aurora Night) */}
-        <color attach="background" args={[isMorning ? '#6ba3c9' : '#070d1f']} />
-        <fog attach="fog" args={[isMorning ? '#a4cae0' : '#070d1f', 52, 185]} />
+        <color attach="background" args={[isMorning ? '#6ba3c9' : '#091124']} />
+        <fog attach="fog" args={[isMorning ? '#a4cae0' : '#091124', 52, 165]} />
 
-        {/* Ambient + Directional Lighting */}
+        {/* Ambient + Directional Lighting (brighter fill so Nordic wood & grass pop clearly) */}
         <ambientLight
-          intensity={isMorning ? 0.85 : 0.48}
-          color={isMorning ? '#fef3c7' : '#94a3b8'}
+          intensity={isMorning ? 0.95 : 0.72}
+          color={isMorning ? '#fef3c7' : '#93c5fd'}
         />
         <hemisphereLight
           args={[
-            isMorning ? '#bae6fd' : '#38bdf8',
+            isMorning ? '#bae6fd' : '#34d399',
             isMorning ? '#3f6212' : '#1e293b',
-            isMorning ? 0.75 : 0.45,
+            isMorning ? 0.8 : 0.65,
           ]}
         />
         <directionalLight
           position={isMorning ? [30, 48, -28] : [-20, 42, 24]}
-          intensity={isMorning ? 2.15 : 1.15}
-          color={isMorning ? '#fde68a' : '#cbd5e1'}
+          intensity={isMorning ? 2.2 : 1.35}
+          color={isMorning ? '#fde68a' : '#e2e8f0'}
           castShadow
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}

@@ -3,9 +3,8 @@ import { Html } from '@react-three/drei';
 import { Video, FileText, Globe, Mail, Mic, FileCode, Sparkles } from 'lucide-react';
 import { useKnowledgeStore } from '../../store/useKnowledgeStore';
 import { useSpatialStore } from '../../store/useSpatialStore';
-import { MnemosNode, SourceType } from '../../types';
-import { ClusterHaloRings } from './ClusterHaloRings';
-import { CurvedNeuralArc } from './CurvedNeuralArc';
+import { SourceType } from '../../types';
+import { VILLAGE_DISTRICTS } from '../../engine/coordinates';
 
 const SourceBadgeIcon: React.FC<{ sourceType: SourceType; sourceUri?: string }> = ({
   sourceType,
@@ -34,6 +33,10 @@ const SourceBadgeIcon: React.FC<{ sourceType: SourceType; sourceUri?: string }> 
   }
 };
 
+/**
+ * Renders every knowledge node as a cozy wooden Nordic Lantern Post outside its District House.
+ * Connections between nodes are shown by Villager Messengers walking between houses on the paths!
+ */
 export const Constellation: React.FC = () => {
   const { nodes, edges, activeCategories, searchQuery } = useKnowledgeStore();
   const {
@@ -42,42 +45,30 @@ export const Constellation: React.FC = () => {
     showAllLabels,
     flyToNode,
     setHoveredNode,
+    timeOfDay,
   } = useSpatialStore();
 
+  const isMorning = timeOfDay === 'morning';
   const visibleNodes = nodes.filter((n) => activeCategories[n.category]);
-  const nodeMap = new Map<string, MnemosNode>(nodes.map((n) => [n.id, n]));
   const activeNode = nodes.find((n) => n.id === selectedNodeId);
   const queryLower = searchQuery.trim().toLowerCase();
 
+  // Compute deterministic ground yard position around each district house
+  const catCounters = new Map<string, number>();
+
   return (
     <group>
-      {/* Subtle Aurora Halo Rings Above Each Village District */}
-      <ClusterHaloRings />
-
-      {/* Curved Aurora Neural Arcs Connecting Sky Lanterns */}
-      {edges.map((edge) => {
-        const src = nodeMap.get(edge.sourceId);
-        const tgt = nodeMap.get(edge.targetId);
-        if (!src || !tgt) return null;
-        if (!activeCategories[src.category] || !activeCategories[tgt.category]) return null;
-
-        const isHighlighted =
-          !!activeNode && (src.id === activeNode.id || tgt.id === activeNode.id);
-
-        return (
-          <CurvedNeuralArc
-            key={edge.id}
-            edge={edge}
-            sourceNode={src}
-            targetNode={tgt}
-            isHighlighted={isHighlighted}
-            dimmed={!!selectedNodeId && !isHighlighted}
-          />
-        );
-      })}
-
-      {/* Floating Sky Lanterns / Knowledge Stars Anchored Above Village Districts */}
       {visibleNodes.map((node) => {
+        const idxInCat = catCounters.get(node.category) || 0;
+        catCounters.set(node.category, idxInCat + 1);
+
+        const house = VILLAGE_DISTRICTS[node.category];
+        const angle = idxInCat * 1.15 + 0.5;
+        const yardR = 4.3 + Math.floor(idxInCat / 5) * 1.4;
+        const lx = house.buildingPos.x + yardR * Math.cos(angle);
+        const lz = house.buildingPos.z + yardR * Math.sin(angle);
+        const ly = house.buildingPos.y;
+
         const isSelected = selectedNodeId === node.id;
         const isHovered = hoveredNodeId === node.id;
         const isConnectedToSelected =
@@ -92,30 +83,31 @@ export const Constellation: React.FC = () => {
           (node.title.toLowerCase().includes(queryLower) ||
             node.tags.some((t) => t.toLowerCase().includes(queryLower)));
 
+        // Show label only on hover, selection, connected neighbor, search match, or Show-All toggle
         const shouldShowLabel =
-          showAllLabels ||
-          isSelected ||
-          isHovered ||
-          isConnectedToSelected ||
-          matchesSearch ||
-          node.tier === 'landmark';
+          showAllLabels || isSelected || isHovered || isConnectedToSelected || matchesSearch;
 
-        const isLandmark = node.tier === 'landmark';
-        const baseScale = isSelected
-          ? 1.4
-          : isHovered
-          ? 1.25
-          : matchesSearch
-          ? 1.2
-          : 1.0;
+        const lanternPos = { x: lx, y: ly + 1.9, z: lz };
 
         return (
-          <group key={node.id} position={[node.position.x, node.position.y, node.position.z]}>
-            {/* Luminous Sky Lantern Core */}
+          <group key={node.id} position={[lx, ly, lz]}>
+            {/* Wooden Lantern Post */}
+            <mesh position={[0, 0.95, 0]} castShadow>
+              <cylinderGeometry args={[0.06, 0.09, 1.9, 8]} />
+              <meshStandardMaterial color="#4a2e19" roughness={0.9} />
+            </mesh>
+            {/* Crossbeam Arm */}
+            <mesh position={[0.16, 1.82, 0]} castShadow>
+              <boxGeometry args={[0.42, 0.08, 0.08]} />
+              <meshStandardMaterial color="#4a2e19" roughness={0.9} />
+            </mesh>
+
+            {/* Glowing Iron/Paper Lantern */}
             <mesh
+              position={[0.32, 1.62, 0]}
               onClick={(e) => {
                 e.stopPropagation();
-                flyToNode(node.id, node.position);
+                flyToNode(node.id, lanternPos);
               }}
               onPointerOver={(e) => {
                 e.stopPropagation();
@@ -127,77 +119,55 @@ export const Constellation: React.FC = () => {
                 document.body.style.cursor = 'default';
               }}
             >
-              <sphereGeometry args={[node.radius * baseScale, 24, 24]} />
+              <sphereGeometry args={[isSelected ? 0.34 : isHovered ? 0.28 : 0.22, 14, 14]} />
               <meshStandardMaterial
                 color={node.colorHex}
                 emissive={node.colorHex}
                 emissiveIntensity={
                   isSelected
-                    ? 2.5
-                    : isHovered
-                    ? 1.9
-                    : isConnectedToSelected || matchesSearch
-                    ? 1.5
-                    : isLandmark
-                    ? 1.2
-                    : 0.85
+                    ? 2.8
+                    : isHovered || isConnectedToSelected || matchesSearch
+                    ? 2.0
+                    : isMorning
+                    ? 0.55
+                    : 1.35
                 }
                 roughness={0.2}
-                metalness={0.5}
               />
             </mesh>
 
-            {/* Soft Lantern Glow Halo */}
-            <mesh scale={isSelected ? 1.85 : isHovered ? 1.55 : isLandmark ? 1.4 : 1.2}>
-              <sphereGeometry args={[node.radius, 14, 14]} />
-              <meshBasicMaterial
-                color={node.colorHex}
-                transparent
-                opacity={
-                  isSelected ? 0.35 : isHovered ? 0.28 : isLandmark ? 0.16 : 0.08
-                }
-                wireframe
-              />
-            </mesh>
-
-            {/* Landmark Star Ring */}
-            {(isLandmark || isSelected) && (
-              <mesh rotation={[Math.PI / 2.4, 0.25, 0]}>
-                <torusGeometry args={[node.radius * 1.85, 0.035, 10, 44]} />
-                <meshBasicMaterial
-                  color={node.colorHex}
-                  transparent
-                  opacity={isSelected ? 0.75 : 0.35}
-                />
+            {/* Selection Indicator Ring on the Grass */}
+            {(isSelected || isConnectedToSelected) && (
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+                <ringGeometry args={[0.42, 0.58, 20]} />
+                <meshBasicMaterial color={isSelected ? '#fde047' : node.colorHex} />
               </mesh>
             )}
 
-            {/* Anti-Clutter On-Demand Billboard Badge Pill */}
+            {/* On-Demand Floating Badge Pill */}
             {shouldShowLabel && (
               <Html
-                position={[0, node.radius * baseScale + 1.15, 0]}
+                position={[0.32, 2.35, 0]}
                 center
-                distanceFactor={32}
+                distanceFactor={28}
                 className="pointer-events-auto select-none"
               >
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    flyToNode(node.id, node.position);
+                    flyToNode(node.id, lanternPos);
                   }}
                   className={`group flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium transition-all shadow-xl backdrop-blur-md cursor-pointer ${
                     isSelected
-                      ? 'bg-slate-900/95 border-2 text-white scale-110 shadow-cyan-500/30'
-                      : isHovered || matchesSearch
-                      ? 'bg-slate-900/90 border border-slate-500 text-slate-100 scale-105'
-                      : 'bg-slate-950/75 border border-slate-800/90 text-slate-300 hover:text-white hover:border-slate-600'
+                      ? 'bg-slate-900/95 border-2 text-white scale-110'
+                      : 'bg-slate-950/85 border border-slate-700 text-slate-100 hover:border-slate-500'
                   }`}
                   style={{
                     borderColor: isSelected ? node.colorHex : undefined,
                   }}
                 >
                   <SourceBadgeIcon sourceType={node.sourceType} sourceUri={node.sourceUri} />
-                  <span className="truncate max-w-[145px] tracking-tight">{node.title}</span>
+                  <span className="truncate max-w-[155px] tracking-tight">{node.title}</span>
                   {node.sourceType === 'pdf' && (
                     <span className="text-[9px] font-mono px-1 rounded bg-rose-500/20 text-rose-300">
                       PDF

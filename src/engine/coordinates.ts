@@ -23,28 +23,28 @@ export const VILLAGE_DISTRICTS: Record<CategoryType, VillageHouseLocation> = {
     label: "Builder's Forge",
     buildingPos: { x: 17, y: 0, z: 11 },
     doorwayPos: { x: 14.3, y: 0, z: 12.2 },
-    skyCentroid: { x: 17, y: 18, z: 11 },
+    skyCentroid: { x: 17, y: 1.6, z: 11 },
     color: '#38bdf8',
   },
   conversations: {
     label: 'Mead Hall & Hearth',
     buildingPos: { x: -11, y: 0, z: -13 },
     doorwayPos: { x: -9.3, y: 0, z: -10.1 },
-    skyCentroid: { x: -11, y: 19, z: -13 },
+    skyCentroid: { x: -11, y: 1.6, z: -13 },
     color: '#e040fb',
   },
   knowledge: {
     label: "Elder's Archive",
     buildingPos: { x: 16, y: 0, z: -15 },
     doorwayPos: { x: 13.7, y: 0, z: -12.1 },
-    skyCentroid: { x: 16, y: 20, z: -15 },
+    skyCentroid: { x: 16, y: 1.6, z: -15 },
     color: '#34d399',
   },
   reflections: {
     label: 'Cliffside Runestones',
     buildingPos: { x: -16, y: 0.4, z: -27 },
     doorwayPos: { x: -14.2, y: 0.2, z: -24.2 },
-    skyCentroid: { x: -16, y: 21, z: -27 },
+    skyCentroid: { x: -16, y: 2.0, z: -27 },
     color: '#fbbf24',
   },
 };
@@ -76,10 +76,6 @@ export interface BuildingCollider {
   doorRadius: number;
 }
 
-/**
- * Exact physical footprints matching VillageBuildings.tsx so the avatar slides
- * smoothly along exterior walls without clipping through them.
- */
 export const BUILDING_COLLIDERS: BuildingCollider[] = [
   {
     id: 'stave',
@@ -143,11 +139,11 @@ export const BUILDING_COLLIDERS: BuildingCollider[] = [
   },
 ];
 
-/**
- * Resolves solid wall collisions against all village buildings and terrain shoreline bounds.
- * Returns adjusted (x, z) coordinates so the avatar slides cleanly along walls.
- */
-export function resolveVillageCollision(x: number, z: number, avatarRadius = 0.45): { x: number; z: number } {
+export function resolveVillageCollision(
+  x: number,
+  z: number,
+  avatarRadius = 0.45
+): { x: number; z: number } {
   let px = Math.max(-15.5, Math.min(26, x));
   let pz = Math.max(-30, Math.min(22, z));
 
@@ -157,7 +153,6 @@ export function resolveVillageCollision(x: number, z: number, avatarRadius = 0.4
     const dx = px - b.cx;
     const dz = pz - b.cz;
 
-    // World -> building local coordinates
     let lx = dx * cosR - dz * sinR;
     let lz = dx * sinR + dz * cosR;
 
@@ -174,7 +169,6 @@ export function resolveVillageCollision(x: number, z: number, avatarRadius = 0.4
         lz = lz >= 0 ? boundZ : -boundZ;
       }
 
-      // Local -> world coordinates
       px = b.cx + lx * cosR + lz * sinR;
       pz = b.cz - lx * sinR + lz * cosR;
     }
@@ -183,11 +177,7 @@ export function resolveVillageCollision(x: number, z: number, avatarRadius = 0.4
   return { x: px, z: pz };
 }
 
-/**
- * Detects whether the avatar is standing at a house entrance / doorway or the Fjord Dock.
- */
 export function detectEnteredZone(x: number, z: number): VillageZoneId | null {
-  // Check Fjord Dock pier entrance
   const dockDist = Math.hypot(x - -15.5, z - 10);
   if (dockDist <= 2.3) {
     return 'dock';
@@ -207,20 +197,23 @@ export function detectEnteredZone(x: number, z: number): VillageZoneId | null {
   return null;
 }
 
+/**
+ * Places each thought as a warm glowing Lantern Post around the exterior yard
+ * of its corresponding Village District house (no giant sci-fi spheres in the sky).
+ */
 export function calculateCelestialPosition(
   category: CategoryType,
   index: number,
   totalInCat: number = 6
 ): SpatialCoordinate3D {
-  const centroid = CATEGORY_CENTROIDS[category];
-  const radius = 3.2 + Math.sqrt((index + 0.5) / Math.max(1, totalInCat)) * 6.5;
-  const angle = index * 2.39996 + (Math.random() - 0.5) * 0.4;
-  const elevationOffset = (index % 3) * 1.8 + Math.sin(index * 1.3) * 1.6;
+  const house = VILLAGE_DISTRICTS[category];
+  const ringRadius = 4.2 + Math.floor(index / 6) * 1.4;
+  const angle = (index / Math.max(1, Math.min(totalInCat, 6))) * Math.PI * 1.5 + 0.6;
 
   return {
-    x: Number((centroid.x + radius * Math.cos(angle)).toFixed(2)),
-    y: Number(Math.max(15.0, centroid.y + elevationOffset).toFixed(2)),
-    z: Number((centroid.z + radius * Math.sin(angle)).toFixed(2)),
+    x: Number((house.buildingPos.x + ringRadius * Math.cos(angle)).toFixed(2)),
+    y: Number((house.buildingPos.y + 1.9).toFixed(2)),
+    z: Number((house.buildingPos.z + ringRadius * Math.sin(angle)).toFixed(2)),
   };
 }
 
@@ -289,10 +282,10 @@ export function computeNodeTierAndRadius(
 ): { tier: NodeImportanceTier; radius: number } {
   const degree = edges.filter((e) => e.sourceId === nodeId || e.targetId === nodeId).length;
   if (degree >= 3) {
-    return { tier: 'landmark', radius: 1.25 };
+    return { tier: 'landmark', radius: 0.34 };
   }
   if (degree >= 1) {
-    return { tier: 'core', radius: 0.95 };
+    return { tier: 'core', radius: 0.26 };
   }
-  return { tier: 'satellite', radius: 0.7 };
+  return { tier: 'satellite', radius: 0.2 };
 }

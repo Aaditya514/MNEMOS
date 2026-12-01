@@ -5,13 +5,13 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSpatialStore } from '../../store/useSpatialStore';
 
-// Hero isometric angle matching the Vinland Fjord Village concept artwork
-const VILLAGE_TARGET = new THREE.Vector3(2, 4.5, -6);
-const VILLAGE_POS = new THREE.Vector3(-24, 19, 28);
+// Hero angle framing the Fjord Longship, Stave Hall, Houses & Aurora Borealis together
+const VILLAGE_TARGET = new THREE.Vector3(1, 3.5, -8);
+const VILLAGE_POS = new THREE.Vector3(-25, 11.5, 25);
 
-// Elevated overview of the Sky Lanterns & Aurora
-const SKY_TARGET = new THREE.Vector3(2, 18, -8);
-const SKY_POS = new THREE.Vector3(-8, 36, 48);
+// Bird's-eye overview of the entire Vinland Fjord Village
+const SKY_TARGET = new THREE.Vector3(2, 2, -6);
+const SKY_POS = new THREE.Vector3(-12, 34, 42);
 
 export const CameraRig: React.FC = () => {
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -47,10 +47,9 @@ export const CameraRig: React.FC = () => {
     const controls = controlsRef.current;
     if (!controls) return;
 
-    // 1. Third-person Walk Mode: smoothly follow the WASD traveler avatar
     if (cameraPreset === 'walk') {
       targetVec.current.set(avatarPosition.x, avatarPosition.y + 1.8, avatarPosition.z);
-      cameraTargetVec.current.set(avatarPosition.x, avatarPosition.y + 7.5, avatarPosition.z + 12.5);
+      cameraTargetVec.current.set(avatarPosition.x, avatarPosition.y + 6.5, avatarPosition.z + 11.5);
 
       controls.target.lerp(targetVec.current, delta * 5.0);
       if (isFlyingToTarget) {
@@ -63,14 +62,13 @@ export const CameraRig: React.FC = () => {
       return;
     }
 
-    // 2. Automated Preset / Fly-To Transitions (releases upon arrival or mouse interaction)
     if (isFlyingToTarget) {
       if (cameraPreset === 'focused' && activeCameraTarget) {
         targetVec.current.set(activeCameraTarget.x, activeCameraTarget.y, activeCameraTarget.z);
         cameraTargetVec.current.set(
           activeCameraTarget.x - 4.0,
-          activeCameraTarget.y + 3.2,
-          activeCameraTarget.z + 12.0
+          activeCameraTarget.y + 2.8,
+          activeCameraTarget.z + 7.5
         );
       } else if (cameraPreset === 'sky') {
         targetVec.current.copy(SKY_TARGET);
@@ -96,8 +94,8 @@ export const CameraRig: React.FC = () => {
       enableDamping
       dampingFactor={0.06}
       minDistance={3}
-      maxDistance={190}
-      maxPolarAngle={Math.PI / 2 - 0.03} // Prevents clipping underground/underwater
+      maxDistance={175}
+      maxPolarAngle={Math.PI / 2 - 0.03}
     />
   );
 };

@@ -44,7 +44,7 @@ describe('useKnowledgeStore CRUD & Persistence', () => {
     const state = useKnowledgeStore.getState();
     expect(state.nodes).toHaveLength(initialCount + 1);
     expect(created.sourceType).toBe('transcript');
-    expect(created.position.y).toBeGreaterThanOrEqual(15.0);
+    expect(created.position.y).toBeGreaterThanOrEqual(1.5);
 
     const createdEdges = state.edges.filter(
       (e) => e.sourceId === created.id || e.targetId === created.id
