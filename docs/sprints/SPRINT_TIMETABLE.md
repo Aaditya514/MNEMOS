@@ -22,9 +22,9 @@ gantt
     section Sprint 0 (1 Day)
     Architecture & Baseline (v0.1.0)       :done, s0, 2026-11-29, 1d
     section Sprint 1 (7 Days)
-    Foundation, State & CRUD (v0.2.0)      :active, s1, after s0, 7d
+    Foundation, State & CRUD (v0.2.0)      :done, s1, after s0, 7d
     section Sprint 2 (7 Days)
-    3D Memory Palace & WASD (v0.3.0)       :s2, after s1, 7d
+    3D Memory Palace & WASD (v0.3.0)       :active, s2, after s1, 7d
     section Sprint 3 (7 Days)
     Celestial Galaxies & Shaders (v0.4.0)  :s3, after s2, 7d
     section Sprint 4 (7 Days)
@@ -40,7 +40,7 @@ gantt
 | Sprint | Duration (Days) | Day Range | Target Version | Feature Branch | Core Objectives & Deliverables | Acceptance Gate |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Sprint 0** | **1 Day** | **Day 0** | `v0.1.0` | `develop` | • HLD, PRD & LLD specifications<br>• GitFlow branching model & release template<br>• Initial GitHub repo setup on `main` & `develop` | ✅ Baseline pushed & tagged |
-| **Sprint 1** | **7 Days** | **Days 1–7** | `v0.2.0` | `feat/sprint-1-knowledge-crud` | • Vite + React 19 + TypeScript + Tailwind v4<br>• Three.js & React Three Fiber canvas boilerplate<br>• Zustand local persistence & CRUD actions<br>• Instant Capture modal, Drawer edit/delete, & Link support<br>• 3D Billboard badge pills & orbital rings | Zero TS errors, persistent CRUD, canvas boots $<1\text{s}$ |
+| **Sprint 1** | **7 Days** | **Days 1–7** | `v0.2.0` | `feat/sprint-1-knowledge-crud` | • Vite + React 19 + TypeScript + Tailwind v4<br>• Three.js & React Three Fiber canvas boilerplate<br>• Zustand local persistence & CRUD actions<br>• Instant Capture modal, Drawer edit/delete, & Link support<br>• 3D Billboard badge pills & orbital rings | ✅ Released & tagged (`v0.2.0`) |
 | **Sprint 2** | **7 Days** | **Days 8–14** | `v0.3.0` | `feat/sprint-2-memory-palace` | • 3D Room architecture (Herringbone floor, glass frames, stairs)<br>• Furniture anchors (Dual-monitor desk, vinyl credenza, bookshelf, plants)<br>• First-person / third-person WASD controls + collision<br>• Ambient studio lighting & warm shadows | Smooth WASD, zero wall clipping, $\ge 60\text{ FPS}$ |
 | **Sprint 3** | **7 Days** | **Days 15–21** | `v0.4.0` | `feat/sprint-3-celestial-graph` | • Full 4-Galaxy astronomical layout (Spiral arms & stardust)<br>• Custom Fresnel glowing GLSL star shaders & lens flares<br>• Star magnitude based on connection density<br>• 3D Force-directed physics relaxation loop<br>• Dynamic glowing synaptic edge filaments with pulse waves | 5,000 stars rendered via `InstancedMesh` at $\ge 60\text{ FPS}$ |
 | **Sprint 4** | **7 Days** | **Days 22–28** | `v0.5.0` | `feat/sprint-4-ai-ingestion` | • Multi-source parser (Markdown, YouTube URLs, Transcripts)<br>• Semantic text chunking engine<br>• Google Gemini `text-embedding-004` (768-dim)<br>• Local LanceDB / Vector store indexing<br>• Gemini Flash auto-tagging & galactic classification | Ingestion latency $<1.5\text{s}$ per note/link |
