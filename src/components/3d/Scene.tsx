@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { AuroraSky } from './AuroraSky';
 import { VinlandTerrain } from './VinlandTerrain';
@@ -53,12 +53,14 @@ export const Scene: React.FC = () => {
         />
 
         {/* 3D Vinland Memory Village Layers */}
-        <AuroraSky />
-        <VinlandTerrain />
-        <VillageBuildings />
-        <VillageTravelers />
-        <WalkableAvatar />
-        <Constellation />
+        <Suspense fallback={null}>
+          <AuroraSky />
+          <VinlandTerrain />
+          <VillageBuildings />
+          <VillageTravelers />
+          <WalkableAvatar />
+          <Constellation />
+        </Suspense>
         <CameraRig />
       </Canvas>
     </div>

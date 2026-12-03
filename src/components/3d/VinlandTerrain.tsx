@@ -4,6 +4,7 @@ import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { Anchor } from 'lucide-react';
 import { useSpatialStore } from '../../store/useSpatialStore';
+import { GlbModel } from './GlbModel';
 
 const PineTree: React.FC<{
   position: [number, number, number];
@@ -254,40 +255,9 @@ export const VinlandTerrain: React.FC = () => {
           <pointLight position={[-5.4, 1.5, 1.0]} color="#fbbf24" intensity={2.0} distance={8} />
         )}
 
-        {/* Moored Viking Longship */}
+        {/* Moored Viking Longship (Blender GLB) */}
         <group ref={shipRef} position={[-6.2, -0.35, -3.2]} rotation={[0, 0.32, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[2.1, 0.85, 8.2]} />
-            <meshStandardMaterial color="#4a2c16" roughness={0.75} />
-          </mesh>
-          <mesh position={[0, 0.95, 4.3]} rotation={[-0.35, 0, 0]} castShadow>
-            <coneGeometry args={[0.38, 1.8, 6]} />
-            <meshStandardMaterial color="#3b2210" />
-          </mesh>
-          <mesh position={[0, 0.85, -4.3]} rotation={[0.35, 0, 0]} castShadow>
-            <coneGeometry args={[0.32, 1.5, 6]} />
-            <meshStandardMaterial color="#3b2210" />
-          </mesh>
-          <mesh position={[0, 2.7, 0.2]} castShadow>
-            <cylinderGeometry args={[0.09, 0.12, 5.0]} />
-            <meshStandardMaterial color="#3b2210" />
-          </mesh>
-          <mesh position={[0, 3.2, 0.35]} rotation={[0.08, 0, 0]} castShadow>
-            <boxGeometry args={[3.4, 2.4, 0.08]} />
-            <meshStandardMaterial color="#e7dec8" roughness={0.9} />
-          </mesh>
-          {[-2.2, -0.8, 0.6, 2.0].map((sz, idx) => (
-            <React.Fragment key={idx}>
-              <mesh position={[1.12, 0.25, sz]} rotation={[0, 0, Math.PI / 2]}>
-                <cylinderGeometry args={[0.38, 0.38, 0.08, 14]} />
-                <meshStandardMaterial color={idx % 2 === 0 ? '#7c2d12' : '#1e3a5f'} />
-              </mesh>
-              <mesh position={[-1.12, 0.25, sz]} rotation={[0, 0, Math.PI / 2]}>
-                <cylinderGeometry args={[0.38, 0.38, 0.08, 14]} />
-                <meshStandardMaterial color={idx % 2 === 0 ? '#1e3a5f' : '#7c2d12'} />
-              </mesh>
-            </React.Fragment>
-          ))}
+          <GlbModel url="/models/longship.glb" />
         </group>
 
         {dockHovered && (
