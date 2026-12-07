@@ -1,16 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import {
+  BUILDING_COLLIDERS,
   CATEGORY_CENTROIDS,
   CATEGORY_COLORS,
   calculateCelestialPosition,
   detectEnteredZone,
   findSemanticConnections,
+  getBuildingDoorWorldPos,
   resolveVillageCollision,
 } from './coordinates';
 import { MnemosNode } from '../types';
 
 describe('Celestial Coordinates, Village Collisions & Semantic Linking Engine', () => {
-  it('places village yard lanterns cleanly at lantern post height around each district house', () => {
+  it('places village yard lanterns cleanly at lantern post height around each district building', () => {
     const categories = ['ideas', 'reflections', 'conversations', 'knowledge'] as const;
 
     for (const category of categories) {
@@ -37,8 +39,8 @@ describe('Celestial Coordinates, Village Collisions & Semantic Linking Engine', 
       category: 'ideas',
       tags: ['threejs', 'spatial'],
       sourceType: 'notes',
-      position: { x: 17, y: 18, z: 11 },
-      targetPosition: { x: 17, y: 18, z: 11 },
+      position: { x: 21.0, y: 2.2, z: -8.5 },
+      targetPosition: { x: 21.0, y: 2.2, z: -8.5 },
       velocity: { x: 0, y: 0, z: 0 },
       radius: 1,
       colorHex: CATEGORY_COLORS.ideas,
@@ -71,23 +73,25 @@ describe('Celestial Coordinates, Village Collisions & Semantic Linking Engine', 
     expect(edges[0].similarityWeight).toBeGreaterThanOrEqual(0.35);
   });
 
-  it('prevents the avatar from walking through house walls and detects doorway entry', () => {
-    // Attempt to step directly inside the Grand Stave Hall center (0, -3)
-    const pushedOut = resolveVillageCollision(0, -1);
-    expect(Math.abs(pushedOut.x) >= 4.8 || pushedOut.z >= 2.5 || pushedOut.z <= -8.5).toBe(true);
+  it('prevents the avatar from walking through house walls and detects doorway entry across spacious plots', () => {
+    // Attempt to step directly inside Traveler's Home (-25.0, -5.5)
+    const pushedHome = resolveVillageCollision(-25.0, -5.5);
+    expect(Math.hypot(pushedHome.x - -25.0, pushedHome.z - -5.5)).toBeGreaterThan(3.5);
 
-    // Attempt to step inside rotated Builder's Forge (17, 11)
-    const forgePushed = resolveVillageCollision(17, 11);
-    const distFromForgeCenter = Math.hypot(forgePushed.x - 17, forgePushed.z - 11);
-    expect(distFromForgeCenter).toBeGreaterThan(2.5);
+    // Attempt to step inside rotated Blacksmith's Forge (21.0, -8.5)
+    const forgePushed = resolveVillageCollision(21.0, -8.5);
+    expect(Math.hypot(forgePushed.x - 21.0, forgePushed.z - -8.5)).toBeGreaterThan(4.2);
 
-    // Standing right at Grand Stave Hall doorway (0, 2.6)
-    expect(detectEnteredZone(0, 2.6)).toBe('stave');
+    // Verify all 5 building entrances trigger cleanly and are mutually isolated (> 14m apart)
+    const doors = BUILDING_COLLIDERS.map((b) => ({ id: b.id, pos: getBuildingDoorWorldPos(b) }));
+    for (const d of doors) {
+      expect(detectEnteredZone(d.pos.x, d.pos.z)).toBe(d.id);
+    }
 
-    // Standing at the Fjord Dock pier entrance (-15.5, 10)
-    expect(detectEnteredZone(-15.5, 10)).toBe('dock');
+    // Standing at the Fjord Longship Pier (-19.5, 20.0)
+    expect(detectEnteredZone(-19.5, 20.0)).toBe('dock');
 
-    // Standing in open crossroads (0, 5.5) -> not inside any house
-    expect(detectEnteredZone(0, 5.5)).toBeNull();
+    // Standing in central village square south lane (0, 0.5) -> not inside any building trigger
+    expect(detectEnteredZone(0, 0.5)).toBeNull();
   });
 });

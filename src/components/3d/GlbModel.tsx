@@ -39,10 +39,20 @@ export const GlbModel: React.FC<GlbModelProps> = ({
   );
 };
 
-// Preload all village models for instant startup
-useGLTF.preload('/models/stave-hall.glb', '/draco/');
-useGLTF.preload('/models/forge-cabin.glb', '/draco/');
-useGLTF.preload('/models/mead-hall.glb', '/draco/');
-useGLTF.preload('/models/archive-tower.glb', '/draco/');
-useGLTF.preload('/models/runestone-shrine.glb', '/draco/');
-useGLTF.preload('/models/longship.glb', '/draco/');
+// Preload core enhanced Blender world, buildings, and playable character assets
+useGLTF.preload('/models/nordic-traveler.glb', '/draco/');
+useGLTF.preload('/models/env/env-terrain.glb', '/draco/');
+useGLTF.preload('/models/env/env-mountains.glb', '/draco/');
+useGLTF.preload('/models/env/env-water.glb', '/draco/');
+useGLTF.preload('/models/env/env-bridge.glb', '/draco/');
+useGLTF.preload('/models/env/env-dock.glb', '/draco/');
+useGLTF.preload('/models/env/env-forest.glb', '/draco/');
+useGLTF.preload('/models/env/env-props.glb', '/draco/');
+useGLTF.preload('/models/buildings/traveler-home-exterior.glb', '/draco/');
+useGLTF.preload('/models/buildings/traveler-home-door.glb', '/draco/');
+useGLTF.preload('/models/buildings/blacksmith-exterior.glb', '/draco/');
+useGLTF.preload('/models/buildings/longhouse-exterior.glb', '/draco/');
+useGLTF.preload('/models/buildings/sanctuary-exterior.glb', '/draco/');
+useGLTF.preload('/models/buildings/elder-library-exterior.glb', '/draco/');
+useGLTF.preload('/models/buildings/traveler-home-interior.glb', '/draco/');
+useGLTF.preload('/models/buildings/traveler-home-interactive.glb', '/draco/');

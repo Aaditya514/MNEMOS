@@ -4,6 +4,8 @@ export type SourceType = 'notes' | 'email' | 'transcript' | 'bookmark' | 'pdf' |
 
 export type CameraPreset = 'village' | 'walk' | 'sky' | 'focused';
 
+export type CameraPerspective = 'third_person' | 'first_person';
+
 export type TimeOfDay = 'morning' | 'night';
 
 export type VillageZoneId = 'stave' | 'ideas' | 'conversations' | 'knowledge' | 'reflections' | 'dock';

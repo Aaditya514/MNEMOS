@@ -10,6 +10,7 @@ import {
   VILLAGE_DISTRICTS,
 } from '../../engine/coordinates';
 import { CategoryType, MnemosNode } from '../../types';
+import { sampleWorldHeight } from '../../engine/worldTerrainSampler';
 
 interface TravelerRoute {
   id: string;
@@ -45,9 +46,10 @@ const VillagerWalker: React.FC<{
     const lookT = rawT <= 1 ? Math.min(0.999, t + 0.02) : Math.max(0.001, t - 0.02);
     const nextPoint = curve.getPointAt(lookT);
 
+    const groundY = sampleWorldHeight(point.x, point.z);
     walkerRef.current.position.set(
       point.x,
-      point.y + Math.abs(Math.sin(state.clock.elapsedTime * 9 + route.phase * 10)) * 0.07,
+      groundY + Math.abs(Math.sin(state.clock.elapsedTime * 9 + route.phase * 10)) * 0.07,
       point.z
     );
 
@@ -150,9 +152,9 @@ export const VillageTravelers: React.FC = () => {
           ? staveDoor // Same-district thoughts send messengers to & from the Central Stave Hall!
           : getDoorVector(tgt.category);
 
-      // Add slight path lane offset so parallel villagers don't walk inside each other
-      const laneOffset = ((idx % 3) - 1) * 0.45;
-      const mid = crossroads.clone().add(new THREE.Vector3(laneOffset, 0, laneOffset));
+      // Offset routes neatly around the central Square Fire Pit
+      const laneOffset = ((idx % 2) === 0 ? 1 : -1) * (1.8 + (idx % 3) * 0.45);
+      const mid = crossroads.clone().add(new THREE.Vector3(laneOffset, 0, laneOffset * 0.5));
 
       built.push({
         id: `traveler-${edge.id}`,

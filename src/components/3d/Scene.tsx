@@ -7,59 +7,76 @@ import { VillageTravelers } from './VillageTravelers';
 import { WalkableAvatar } from './WalkableAvatar';
 import { Constellation } from './Constellation';
 import { CameraRig } from './CameraRig';
+import { BuildingInteriorScene } from './BuildingInteriorScene';
+import { isEnterableBuilding } from '../../game/data/interiorsRegistry';
 import { useSpatialStore } from '../../store/useSpatialStore';
 
 export const Scene: React.FC = () => {
-  const { resetView, timeOfDay } = useSpatialStore();
+  const { resetView, timeOfDay, isIndoor, activeInteriorId } = useSpatialStore();
   const isMorning = timeOfDay === 'morning';
+  const showInterior = isIndoor && isEnterableBuilding(activeInteriorId);
 
   return (
     <div className="w-full h-full absolute inset-0 z-0">
       <Canvas
-        camera={{ position: [-25, 11.5, 25], fov: 54 }}
+        camera={{ position: [0, 3.6, 7.2], fov: 54 }}
         gl={{ antialias: true, alpha: false }}
         shadows
         onPointerMissed={() => {
-          resetView();
+          if (!isIndoor) resetView();
         }}
       >
-        {/* Dynamic Nordic Sky & Horizon Fog (Morning Golden Dawn vs Aurora Night) */}
-        <color attach="background" args={[isMorning ? '#6ba3c9' : '#091124']} />
-        <fog attach="fog" args={[isMorning ? '#a4cae0' : '#091124', 52, 165]} />
+        {!showInterior && (
+          <>
+            <color attach="background" args={[isMorning ? '#6ba3c9' : '#091124']} />
+            <fog attach="fog" args={[isMorning ? '#a4cae0' : '#091124', 65, 195]} />
 
-        {/* Ambient + Directional Lighting (brighter fill so Nordic wood & grass pop clearly) */}
-        <ambientLight
-          intensity={isMorning ? 0.95 : 0.72}
-          color={isMorning ? '#fef3c7' : '#93c5fd'}
-        />
-        <hemisphereLight
-          args={[
-            isMorning ? '#bae6fd' : '#34d399',
-            isMorning ? '#3f6212' : '#1e293b',
-            isMorning ? 0.8 : 0.65,
-          ]}
-        />
-        <directionalLight
-          position={isMorning ? [30, 48, -28] : [-20, 42, 24]}
-          intensity={isMorning ? 2.2 : 1.35}
-          color={isMorning ? '#fde68a' : '#e2e8f0'}
-          castShadow
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
-          shadow-camera-left={-35}
-          shadow-camera-right={35}
-          shadow-camera-top={35}
-          shadow-camera-bottom={-35}
-        />
+            <ambientLight
+              intensity={isMorning ? 0.95 : 0.72}
+              color={isMorning ? '#fef3c7' : '#93c5fd'}
+            />
+            <hemisphereLight
+              args={[
+                isMorning ? '#bae6fd' : '#34d399',
+                isMorning ? '#3f6212' : '#1e293b',
+                isMorning ? 0.85 : 0.65,
+              ]}
+            />
+            <directionalLight
+              position={isMorning ? [28, 46, 26] : [-20, 42, 24]}
+              intensity={isMorning ? 2.15 : 1.4}
+              color={isMorning ? '#fde68a' : '#e2e8f0'}
+              castShadow
+              shadow-mapSize-width={2048}
+              shadow-mapSize-height={2048}
+              shadow-bias={-0.0005}
+              shadow-normalBias={0.06}
+              shadow-camera-left={-54}
+              shadow-camera-right={54}
+              shadow-camera-top={54}
+              shadow-camera-bottom={-54}
+            />
+            <directionalLight
+              position={[-24, 22, -26]}
+              intensity={isMorning ? 0.65 : 0.45}
+              color={isMorning ? '#bae6fd' : '#60a5fa'}
+            />
+          </>
+        )}
 
-        {/* 3D Vinland Memory Village Layers */}
         <Suspense fallback={null}>
-          <AuroraSky />
-          <VinlandTerrain />
-          <VillageBuildings />
-          <VillageTravelers />
+          {showInterior ? (
+            <BuildingInteriorScene interiorId={activeInteriorId} />
+          ) : (
+            <>
+              <AuroraSky />
+              <VinlandTerrain />
+              <VillageBuildings />
+              <VillageTravelers />
+              <Constellation />
+            </>
+          )}
           <WalkableAvatar />
-          <Constellation />
         </Suspense>
         <CameraRig />
       </Canvas>

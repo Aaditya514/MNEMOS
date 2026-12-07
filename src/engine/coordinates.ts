@@ -10,41 +10,55 @@ import {
 export interface VillageHouseLocation {
   label: string;
   buildingPos: SpatialCoordinate3D;
+  rotationY: number;
   doorwayPos: SpatialCoordinate3D;
   skyCentroid: SpatialCoordinate3D;
   color: string;
 }
 
-export const VILLAGE_CROSSROADS: SpatialCoordinate3D = { x: 0, y: 0, z: 5.5 };
-export const STAVE_HALL_DOOR: SpatialCoordinate3D = { x: 0, y: 0, z: 2.3 };
+export const VILLAGE_CROSSROADS: SpatialCoordinate3D = { x: 0, y: 0, z: -3.5 };
+export const TRAVELERS_HOME_DOOR: SpatialCoordinate3D = { x: -22.91, y: 0.36, z: -2.15 };
+export const STAVE_HALL_DOOR: SpatialCoordinate3D = TRAVELERS_HOME_DOOR;
+
+export const TRAVELERS_HOME_LOCATION = {
+  label: "Traveler's Home",
+  buildingPos: { x: -25.0, y: 0, z: -5.5 },
+  rotationY: 0.55850536, // +32 deg facing SE toward central village square
+  doorwayPos: TRAVELERS_HOME_DOOR,
+  color: '#fbbf24',
+} as const;
 
 export const VILLAGE_DISTRICTS: Record<CategoryType, VillageHouseLocation> = {
   ideas: {
-    label: "Builder's Forge",
-    buildingPos: { x: 17, y: 0, z: 11 },
-    doorwayPos: { x: 14.3, y: 0, z: 12.2 },
-    skyCentroid: { x: 17, y: 1.6, z: 11 },
+    label: "Blacksmith's Forge",
+    buildingPos: { x: 21.0, y: 0, z: -8.5 },
+    rotationY: -0.59341195, // -34 deg facing SW toward central village square
+    doorwayPos: { x: 18.23, y: 0.34, z: -4.4 },
+    skyCentroid: { x: 21.0, y: 2.2, z: -8.5 },
     color: '#38bdf8',
   },
   conversations: {
-    label: 'Mead Hall & Hearth',
-    buildingPos: { x: -11, y: 0, z: -13 },
-    doorwayPos: { x: -9.3, y: 0, z: -10.1 },
-    skyCentroid: { x: -11, y: 1.6, z: -13 },
+    label: 'Mead Longhouse',
+    buildingPos: { x: 0, y: 0, z: -24.5 },
+    rotationY: 0,
+    doorwayPos: { x: 0, y: 0.16, z: -14.65 },
+    skyCentroid: { x: 0, y: 2.6, z: -24.5 },
     color: '#e040fb',
   },
   knowledge: {
-    label: "Elder's Archive",
-    buildingPos: { x: 16, y: 0, z: -15 },
-    doorwayPos: { x: 13.7, y: 0, z: -12.1 },
-    skyCentroid: { x: 16, y: 1.6, z: -15 },
+    label: "Elder's Library",
+    buildingPos: { x: 32.0, y: 0, z: -28.0 },
+    rotationY: -0.62831853, // -36 deg facing SW overlooking square & waterfall
+    doorwayPos: { x: 27.39, y: 0.12, z: -21.65 },
+    skyCentroid: { x: 32.0, y: 2.8, z: -28.0 },
     color: '#34d399',
   },
   reflections: {
-    label: 'Cliffside Runestones',
-    buildingPos: { x: -16, y: 0.4, z: -27 },
-    doorwayPos: { x: -14.2, y: 0.2, z: -24.2 },
-    skyCentroid: { x: -16, y: 2.0, z: -27 },
+    label: 'Runestone Sanctuary',
+    buildingPos: { x: -36.0, y: 0.45, z: -24.0 },
+    rotationY: 0.66322512, // +38 deg perched on NW scenic terrace
+    doorwayPos: { x: -33.14, y: 0.69, z: -20.34 },
+    skyCentroid: { x: -36.0, y: 2.9, z: -24.0 },
     color: '#fbbf24',
   },
 };
@@ -68,6 +82,8 @@ export interface BuildingCollider {
   label: string;
   cx: number;
   cz: number;
+  centerLocalX?: number;
+  centerLocalZ?: number;
   halfW: number;
   halfD: number;
   rotationY: number;
@@ -79,73 +95,92 @@ export interface BuildingCollider {
 export const BUILDING_COLLIDERS: BuildingCollider[] = [
   {
     id: 'stave',
-    label: 'Grand Stave Hall',
-    cx: 0,
-    cz: -3,
-    halfW: 4.4,
-    halfD: 5.1,
-    rotationY: 0,
+    label: "Traveler's Home",
+    cx: -25.0,
+    cz: -5.5,
+    centerLocalX: 0,
+    centerLocalZ: -0.35,
+    halfW: 3.85,
+    halfD: 3.9,
+    rotationY: 0.55850536,
     doorLocalX: 0,
-    doorLocalZ: 5.6,
-    doorRadius: 2.1,
+    doorLocalZ: 3.95,
+    doorRadius: 2.35,
   },
   {
     id: 'ideas',
-    label: "Builder's Forge",
-    cx: 17,
-    cz: 11,
-    halfW: 2.8,
-    halfD: 2.4,
-    rotationY: -0.55,
+    label: "Blacksmith's Forge",
+    cx: 21.0,
+    cz: -8.5,
+    centerLocalX: 0.65,
+    centerLocalZ: -0.3,
+    halfW: 4.85,
+    halfD: 4.6,
+    rotationY: -0.59341195,
     doorLocalX: 0,
-    doorLocalZ: 3.1,
-    doorRadius: 2.0,
+    doorLocalZ: 4.95,
+    doorRadius: 2.35,
   },
   {
     id: 'conversations',
-    label: 'Mead Hall & Hearth',
-    cx: -11,
-    cz: -13,
-    halfW: 3.1,
-    halfD: 2.3,
-    rotationY: 0.45,
+    label: 'Mead Longhouse',
+    cx: 0,
+    cz: -24.5,
+    centerLocalX: 0,
+    centerLocalZ: -0.45,
+    halfW: 6.0,
+    halfD: 8.2,
+    rotationY: 0,
     doorLocalX: 0,
-    doorLocalZ: 3.0,
-    doorRadius: 2.1,
+    doorLocalZ: 9.0,
+    doorRadius: 2.8,
   },
   {
     id: 'knowledge',
-    label: "Elder's Archive",
-    cx: 16,
-    cz: -15,
-    halfW: 2.7,
-    halfD: 2.7,
-    rotationY: -0.45,
+    label: "Elder's Library",
+    cx: 32.0,
+    cz: -28.0,
+    centerLocalX: 0,
+    centerLocalZ: -0.46,
+    halfW: 6.25,
+    halfD: 6.4,
+    rotationY: -0.62831853,
     doorLocalX: 0,
-    doorLocalZ: 3.4,
-    doorRadius: 2.0,
+    doorLocalZ: 7.4,
+    doorRadius: 2.8,
   },
   {
     id: 'reflections',
-    label: 'Cliffside Runestones',
-    cx: -16,
-    cz: -27,
-    halfW: 2.3,
-    halfD: 1.3,
-    rotationY: 0,
+    label: 'Runestone Sanctuary',
+    cx: -36.0,
+    cz: -24.0,
+    centerLocalX: 0,
+    centerLocalZ: -0.82,
+    halfW: 4.25,
+    halfD: 4.6,
+    rotationY: 0.66322512,
     doorLocalX: 0,
-    doorLocalZ: 2.1,
-    doorRadius: 2.2,
+    doorLocalZ: 4.65,
+    doorRadius: 2.45,
   },
 ];
+
+export function getBuildingDoorWorldPos(b: BuildingCollider): { x: number; z: number } {
+  const cosR = Math.cos(b.rotationY);
+  const sinR = Math.sin(b.rotationY);
+  return {
+    x: b.cx + b.doorLocalX * cosR + b.doorLocalZ * sinR,
+    z: b.cz - b.doorLocalX * sinR + b.doorLocalZ * cosR,
+  };
+}
 
 export function resolveVillageCollision(
   x: number,
   z: number,
   avatarRadius = 0.45
 ): { x: number; z: number } {
-  let px = Math.max(-15.5, Math.min(26, x));
-  let pz = Math.max(-30, Math.min(22, z));
+  let px = Math.max(-52, Math.min(52, x));
+  let pz = Math.max(-44, Math.min(24, z));
 
   for (const b of BUILDING_COLLIDERS) {
     const cosR = Math.cos(b.rotationY);
@@ -153,8 +188,8 @@ export function resolveVillageCollision(
     const dx = px - b.cx;
     const dz = pz - b.cz;
 
-    let lx = dx * cosR - dz * sinR;
-    let lz = dx * sinR + dz * cosR;
+    let lx = dx * cosR - dz * sinR - (b.centerLocalX ?? 0);
+    let lz = dx * sinR + dz * cosR - (b.centerLocalZ ?? 0);
 
     const boundX = b.halfW + avatarRadius;
     const boundZ = b.halfD + avatarRadius;
@@ -169,8 +204,10 @@ export function resolveVillageCollision(
         lz = lz >= 0 ? boundZ : -boundZ;
       }
 
-      px = b.cx + lx * cosR + lz * sinR;
-      pz = b.cz - lx * sinR + lz * cosR;
+      const unshiftedX = lx + (b.centerLocalX ?? 0);
+      const unshiftedZ = lz + (b.centerLocalZ ?? 0);
+      px = b.cx + unshiftedX * cosR + unshiftedZ * sinR;
+      pz = b.cz - unshiftedX * sinR + unshiftedZ * cosR;
     }
   }
 
@@ -178,18 +215,13 @@ export function resolveVillageCollision(
 }
 
 export function detectEnteredZone(x: number, z: number): VillageZoneId | null {
-  const dockDist = Math.hypot(x - -15.5, z - 10);
-  if (dockDist <= 2.3) {
+  if (x >= -21.2 && x <= -17.8 && z >= 18.0 && z <= 23.0) {
     return 'dock';
   }
 
   for (const b of BUILDING_COLLIDERS) {
-    const cosR = Math.cos(b.rotationY);
-    const sinR = Math.sin(b.rotationY);
-    const doorWorldX = b.cx + b.doorLocalX * cosR + b.doorLocalZ * sinR;
-    const doorWorldZ = b.cz - b.doorLocalX * sinR + b.doorLocalZ * cosR;
-
-    if (Math.hypot(x - doorWorldX, z - doorWorldZ) <= b.doorRadius) {
+    const door = getBuildingDoorWorldPos(b);
+    if (Math.hypot(x - door.x, z - door.z) <= b.doorRadius) {
       return b.id;
     }
   }
@@ -199,7 +231,7 @@ export function detectEnteredZone(x: number, z: number): VillageZoneId | null {
 
 /**
  * Places each thought as a warm glowing Lantern Post around the exterior yard
- * of its corresponding Village District house (no giant sci-fi spheres in the sky).
+ * of its corresponding Village District building.
  */
 export function calculateCelestialPosition(
   category: CategoryType,
@@ -207,8 +239,8 @@ export function calculateCelestialPosition(
   totalInCat: number = 6
 ): SpatialCoordinate3D {
   const house = VILLAGE_DISTRICTS[category];
-  const ringRadius = 4.2 + Math.floor(index / 6) * 1.4;
-  const angle = (index / Math.max(1, Math.min(totalInCat, 6))) * Math.PI * 1.5 + 0.6;
+  const ringRadius = 7.4 + Math.floor(index / 6) * 1.6;
+  const angle = (index / Math.max(1, Math.min(totalInCat, 6))) * Math.PI * 1.4 + 0.55;
 
   return {
     x: Number((house.buildingPos.x + ringRadius * Math.cos(angle)).toFixed(2)),

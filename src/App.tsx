@@ -17,8 +17,27 @@ import { DetailDrawer } from './components/hud/DetailDrawer';
 import { CaptureModal } from './components/hud/CaptureModal';
 import { BrainBlueprintModal } from './components/hud/BrainBlueprintModal';
 import { HouseEntryHUD } from './components/hud/HouseEntryHUD';
+import { ExplorationHUD } from './components/hud/ExplorationHUD';
 import { useSpatialStore } from './store/useSpatialStore';
 import { useKnowledgeStore } from './store/useKnowledgeStore';
+import { sceneTransitionManager } from './game/controllers/SceneTransitionManager';
+
+const TransitionFadeOverlay: React.FC = () => {
+  const [opacity, setOpacity] = useState(0);
+
+  useEffect(() => {
+    return sceneTransitionManager.subscribe((nextOpacity) => {
+      setOpacity(nextOpacity);
+    });
+  }, []);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-950 pointer-events-none transition-opacity duration-300"
+      style={{ opacity }}
+    />
+  );
+};
 
 export const App: React.FC = () => {
   const {
@@ -26,6 +45,7 @@ export const App: React.FC = () => {
     isCaptureModalOpen,
     cameraPreset,
     setCameraPreset,
+    toggleCameraPerspective,
     showAllLabels,
     toggleShowAllLabels,
     timeOfDay,
@@ -55,6 +75,13 @@ export const App: React.FC = () => {
       } else if (key === 'm') {
         e.preventDefault();
         toggleTimeOfDay();
+      } else if (key === 'v') {
+        e.preventDefault();
+        if (cameraPreset !== 'walk') {
+          setCameraPreset('walk');
+        } else {
+          toggleCameraPerspective();
+        }
       } else if (e.key === 'Tab') {
         e.preventDefault();
         setCameraPreset(cameraPreset === 'village' ? 'sky' : 'village');
@@ -62,7 +89,14 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [openCaptureModal, isCaptureModalOpen, cameraPreset, setCameraPreset, toggleTimeOfDay]);
+  }, [
+    openCaptureModal,
+    isCaptureModalOpen,
+    cameraPreset,
+    setCameraPreset,
+    toggleCameraPerspective,
+    toggleTimeOfDay,
+  ]);
 
   return (
     <main
@@ -130,7 +164,10 @@ export const App: React.FC = () => {
         <div className="flex items-center gap-2 pointer-events-auto">
           {/* Morning / Aurora Night Switcher */}
           <button
-            onClick={toggleTimeOfDay}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              toggleTimeOfDay();
+            }}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-medium backdrop-blur-2xl border shadow-xl transition cursor-pointer ${
               isMorning
                 ? 'bg-amber-400/20 text-amber-200 border-amber-300/50 hover:bg-amber-400/30'
@@ -154,7 +191,10 @@ export const App: React.FC = () => {
           {/* Camera Preset Switcher (Village / Walk / Sky) */}
           <div className="hidden lg:flex items-center p-1 bg-slate-950/75 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-xl">
             <button
-              onClick={() => setCameraPreset('village')}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setCameraPreset('village');
+              }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer ${
                 cameraPreset === 'village'
                   ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
@@ -165,7 +205,10 @@ export const App: React.FC = () => {
               <span>Village</span>
             </button>
             <button
-              onClick={() => setCameraPreset('walk')}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setCameraPreset('walk');
+              }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer ${
                 cameraPreset === 'walk'
                   ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
@@ -176,7 +219,10 @@ export const App: React.FC = () => {
               <span>Walk</span>
             </button>
             <button
-              onClick={() => setCameraPreset('sky')}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setCameraPreset('sky');
+              }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer ${
                 cameraPreset === 'sky' || cameraPreset === 'focused'
                   ? 'bg-sky-500/25 text-sky-200 border border-sky-400/50'
@@ -190,7 +236,10 @@ export const App: React.FC = () => {
 
           {/* Anti-Clutter Label Toggle */}
           <button
-            onClick={toggleShowAllLabels}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              toggleShowAllLabels();
+            }}
             className={`hidden md:flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-medium backdrop-blur-2xl border shadow-xl transition cursor-pointer ${
               showAllLabels
                 ? 'bg-sky-500/25 text-sky-200 border-sky-400/50'
@@ -247,6 +296,7 @@ export const App: React.FC = () => {
 
       {/* Contextual House Entry Panel + Glassmorphic HUD Overlays */}
       <HouseEntryHUD />
+      <ExplorationHUD />
       <FilterPills />
       <DetailDrawer />
       <CaptureModal />
@@ -254,6 +304,7 @@ export const App: React.FC = () => {
 
       {/* 3D WebGL Spatial Canvas */}
       <Scene />
+      <TransitionFadeOverlay />
     </main>
   );
 };
