@@ -1,19 +1,47 @@
-import React, { useState, useEffect } from 'react';
-import { X, Plus, Sparkles, Lightbulb, Compass, MessageSquare, BookOpen, Tag, Link as LinkIcon } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  X,
+  Plus,
+  Sparkles,
+  Lightbulb,
+  Compass,
+  MessageSquare,
+  BookOpen,
+  Tag,
+  Link as LinkIcon,
+  UploadCloud,
+  FileText,
+  Loader2,
+} from 'lucide-react';
 import { useSpatialStore } from '../../store/useSpatialStore';
 import { useKnowledgeStore } from '../../store/useKnowledgeStore';
-import { CategoryType, SourceType } from '../../types';
+import { CategoryType, FileMetadata, SourceType } from '../../types';
+import { formatBytes, parseUploadedDocument } from '../../engine/documentParser';
+import { classifyAndTagNote, parseSourceUrl } from '../../engine/aiService';
 
-const CATEGORY_OPTIONS: { id: CategoryType; label: string; icon: React.ComponentType<{ className?: string }>; color: string }[] = [
-  { id: 'ideas', label: 'Idea', icon: Lightbulb, color: 'border-cyan-500/60 text-cyan-400 bg-cyan-500/10' },
-  { id: 'reflections', label: 'Reflection', icon: Compass, color: 'border-amber-500/60 text-amber-400 bg-amber-500/10' },
-  { id: 'conversations', label: 'Conversation', icon: MessageSquare, color: 'border-fuchsia-500/60 text-fuchsia-400 bg-fuchsia-500/10' },
+const CATEGORY_OPTIONS: {
+  id: CategoryType;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: string;
+}[] = [
+  { id: 'ideas', label: 'Ideas', icon: Lightbulb, color: 'border-cyan-500/60 text-cyan-400 bg-cyan-500/10' },
+  { id: 'reflections', label: 'Reflections', icon: Compass, color: 'border-amber-500/60 text-amber-400 bg-amber-500/10' },
+  { id: 'conversations', label: 'Conversations', icon: MessageSquare, color: 'border-fuchsia-500/60 text-fuchsia-400 bg-fuchsia-500/10' },
   { id: 'knowledge', label: 'Knowledge', icon: BookOpen, color: 'border-emerald-500/60 text-emerald-400 bg-emerald-500/10' },
 ];
 
 export const CaptureModal: React.FC = () => {
-  const { isCaptureModalOpen, closeCaptureModal, flyToNode } = useSpatialStore();
+  const {
+    isCaptureModalOpen,
+    closeCaptureModal,
+    flyToNode,
+    pendingDroppedFile,
+    clearPendingDroppedFile,
+  } = useSpatialStore();
   const { createNode } = useKnowledgeStore();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<CategoryType>('ideas');
@@ -21,9 +49,71 @@ export const CaptureModal: React.FC = () => {
   const [sourceUri, setSourceUri] = useState('');
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
-  const [sourceType] = useState<SourceType>('notes');
+  const [wikiLinks, setWikiLinks] = useState<string[]>([]);
+  const [sourceType, setSourceType] = useState<SourceType>('notes');
+  const [fileMetadata, setFileMetadata] = useState<FileMetadata | undefined>(undefined);
+  const [isParsingFile, setIsParsingFile] = useState(false);
+  const [isClassifying, setIsClassifying] = useState(false);
+  const [parseError, setParseError] = useState<string | null>(null);
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
 
-  // Keyboard shortcut: Press Escape to close modal
+  const handleAutoClassify = async () => {
+    if (!title.trim() && !content.trim() && !sourceUri.trim()) return;
+    setIsClassifying(true);
+    try {
+      const res = await classifyAndTagNote(title, content, sourceUri);
+      setCategory(res.category);
+      setTags((prev) => Array.from(new Set([...prev, ...res.tags])).slice(0, 6));
+    } finally {
+      setIsClassifying(false);
+    }
+  };
+
+  const handleIngestUrl = async () => {
+    if (!sourceUri.trim()) return;
+    setIsClassifying(true);
+    try {
+      const parsed = await parseSourceUrl(sourceUri);
+      if (!title.trim()) setTitle(parsed.title);
+      if (!content.trim()) setContent(parsed.rawContent);
+      setCategory(parsed.category);
+      setSourceType(parsed.sourceType);
+      setTags((prev) => Array.from(new Set([...prev, ...parsed.tags])).slice(0, 6));
+    } finally {
+      setIsClassifying(false);
+    }
+  };
+
+  const processFile = async (file: File) => {
+    setIsParsingFile(true);
+    setParseError(null);
+    try {
+      const parsed = await parseUploadedDocument(file);
+      setTitle(parsed.title);
+      setCategory(parsed.category);
+      setContent(parsed.rawContent);
+      setTags(parsed.tags);
+      setWikiLinks(parsed.wikiLinks);
+      setSourceType(parsed.sourceType);
+      setFileMetadata(parsed.fileMetadata);
+    } catch (err) {
+      setParseError(
+        err instanceof Error ? `Could not parse file: ${err.message}` : 'Failed to parse document.'
+      );
+    } finally {
+      setIsParsingFile(false);
+    }
+  };
+
+  // Auto-process if user dropped a file onto the 3D canvas
+  useEffect(() => {
+    if (isCaptureModalOpen && pendingDroppedFile) {
+      void processFile(pendingDroppedFile);
+      clearPendingDroppedFile();
+    }
+  }, [isCaptureModalOpen, pendingDroppedFile, clearPendingDroppedFile]);
+
+  // Escape to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isCaptureModalOpen) {
@@ -46,37 +136,44 @@ export const CaptureModal: React.FC = () => {
     setTags(tags.filter((t) => t !== tagToRemove));
   };
 
+  const resetForm = () => {
+    setTitle('');
+    setContent('');
+    setSourceUri('');
+    setTags([]);
+    setWikiLinks([]);
+    setTagInput('');
+    setSourceType('notes');
+    setFileMetadata(undefined);
+    setParseError(null);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
 
     const newNode = createNode({
       title,
-      summary: content.slice(0, 120) + (content.length > 120 ? '...' : ''),
+      summary: content.replace(/\s+/g, ' ').slice(0, 140) + (content.length > 140 ? '...' : ''),
       rawContent: content,
       category,
       tags: tags.length > 0 ? tags : [category],
+      wikiLinks,
       sourceType,
       sourceUri: sourceUri.trim() || undefined,
+      fileMetadata,
     });
 
-    // Reset fields & close
-    setTitle('');
-    setContent('');
-    setSourceUri('');
-    setTags([]);
-    setTagInput('');
+    resetForm();
     closeCaptureModal();
-
-    // Fly camera directly to newly spawned node in 3D space!
     flyToNode(newNode.id, newNode.position);
   };
 
   if (!isCaptureModalOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-lg bg-slate-900/95 border border-slate-700/80 rounded-2xl shadow-2xl shadow-sky-950/40 p-6 overflow-hidden max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+      <div className="relative w-full max-w-xl bg-slate-900/95 border border-slate-700/80 rounded-2xl shadow-2xl shadow-sky-950/40 p-6 overflow-hidden max-h-[92vh] overflow-y-auto">
         {/* Glow accent */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 via-fuchsia-500 to-emerald-500" />
 
@@ -87,12 +184,17 @@ export const CaptureModal: React.FC = () => {
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-100">Capture New Thought</h2>
-              <p className="text-xs text-slate-400">Spawn a new star in your visual constellation</p>
+              <h2 className="text-base font-bold text-slate-100">Capture Thought or Upload Docs</h2>
+              <p className="text-xs text-slate-400">
+                Drop a PDF/Markdown doc, paste a link, or jot a quick note
+              </p>
             </div>
           </div>
           <button
-            onClick={closeCaptureModal}
+            onClick={() => {
+              resetForm();
+              closeCaptureModal();
+            }}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
           >
             <X className="w-4 h-4" />
@@ -100,27 +202,137 @@ export const CaptureModal: React.FC = () => {
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {/* PDF & Documentation Dropzone */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDraggingOver(true);
+            }}
+            onDragLeave={() => setIsDraggingOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDraggingOver(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file) void processFile(file);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={`cursor-pointer rounded-xl border border-dashed p-3.5 transition-all flex items-center justify-between gap-3 ${
+              isDraggingOver
+                ? 'border-cyan-400 bg-cyan-500/10'
+                : fileMetadata
+                ? 'border-emerald-500/50 bg-emerald-500/5'
+                : 'border-slate-700/80 bg-slate-950/50 hover:border-sky-500/60 hover:bg-slate-950/80'
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.md,.markdown,.txt,.json,.csv"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void processFile(file);
+              }}
+            />
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className={`p-2 rounded-lg shrink-0 ${
+                  fileMetadata ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-sky-400'
+                }`}
+              >
+                {isParsingFile ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : fileMetadata ? (
+                  <FileText className="w-4 h-4" />
+                ) : (
+                  <UploadCloud className="w-4 h-4" />
+                )}
+              </div>
+              <div className="min-w-0">
+                {isParsingFile ? (
+                  <div className="text-xs font-medium text-sky-300">
+                    Extracting text & metadata from document...
+                  </div>
+                ) : fileMetadata ? (
+                  <>
+                    <div className="text-xs font-semibold text-emerald-300 truncate">
+                      {fileMetadata.fileName}
+                    </div>
+                    <div className="text-[11px] text-slate-400 font-mono">
+                      {formatBytes(fileMetadata.fileSize)}
+                      {fileMetadata.pageCount ? ` • ${fileMetadata.pageCount} pages extracted` : ''}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-xs font-medium text-slate-200">
+                      Click or drag & drop PDF / Markdown / Text Documentation
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      Supports .pdf, .md, .txt, .json — parsed 100% locally in browser
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {fileMetadata && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFileMetadata(undefined);
+                  setSourceType('notes');
+                }}
+                className="text-[11px] px-2 py-1 rounded-md bg-slate-800 text-slate-400 hover:text-slate-200 shrink-0"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          {parseError && (
+            <div className="text-xs text-rose-400 bg-rose-950/40 border border-rose-800/50 rounded-lg px-3 py-2">
+              {parseError}
+            </div>
+          )}
+
           {/* Title */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-              Thought Title
+              Star Title
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Quantum Computing Notes, Studio Lighting Setup..."
-              className="w-full px-3.5 py-2.5 bg-slate-950/60 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/30"
+              placeholder="e.g., System Architecture RFC, Research Paper, Startup Idea..."
+              className="w-full px-3.5 py-2 bg-slate-950/60 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/30"
             />
           </div>
 
           {/* Category Picker */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-              Celestial Category
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Target Building
+              </label>
+              <button
+                type="button"
+                onClick={() => void handleAutoClassify()}
+                disabled={isClassifying || (!title.trim() && !content.trim() && !sourceUri.trim())}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-[11px] font-medium transition disabled:opacity-40 cursor-pointer"
+              >
+                {isClassifying ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <Sparkles className="w-3 h-3" />
+                )}
+                <span>AI Auto-Classify & Tag</span>
+              </button>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {CATEGORY_OPTIONS.map((cat) => {
                 const Icon = cat.icon;
@@ -130,7 +342,7 @@ export const CaptureModal: React.FC = () => {
                     key={cat.id}
                     type="button"
                     onClick={() => setCategory(cat.id)}
-                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border text-xs font-medium transition-all ${
+                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
                       isSelected
                         ? cat.color
                         : 'border-slate-800 bg-slate-950/40 text-slate-500 hover:text-slate-300'
@@ -144,44 +356,53 @@ export const CaptureModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Source URL / Link (YouTube, Blog, Web) */}
+          {/* Source URL / Link */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-              Source Link / URL <span className="text-slate-500 font-normal lowercase">(Optional: YouTube, Blog, Docs)</span>
+              Source Link / URL{' '}
+              <span className="text-slate-500 font-normal lowercase">(Optional: YouTube, Blog, Docs)</span>
             </label>
-            <div className="relative flex items-center">
-              <LinkIcon className="w-3.5 h-3.5 text-slate-500 absolute left-3.5 pointer-events-none" />
-              <input
-                type="url"
-                value={sourceUri}
-                onChange={(e) => setSourceUri(e.target.value)}
-                placeholder="https://youtube.com/watch?v=... or https://blog..."
-                className="w-full pl-9 pr-3.5 py-2 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/30 font-mono"
-              />
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 flex items-center">
+                <LinkIcon className="w-3.5 h-3.5 text-slate-500 absolute left-3.5 pointer-events-none" />
+                <input
+                  type="url"
+                  value={sourceUri}
+                  onChange={(e) => setSourceUri(e.target.value)}
+                  placeholder="https://youtube.com/watch?v=... or https://docs..."
+                  className="w-full pl-9 pr-3.5 py-2 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/30 font-mono"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleIngestUrl()}
+                disabled={isClassifying || !sourceUri.trim()}
+                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-sky-300 border border-slate-700 transition disabled:opacity-40 cursor-pointer shrink-0"
+              >
+                Ingest Link
+              </button>
             </div>
           </div>
 
           {/* Tags */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-              Topic Tags (for Synaptic Auto-linking)
+              Topic Tags (Synaptic Auto-Linking)
             </label>
             <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddTag();
-                    }
-                  }}
-                  placeholder="Type tag and press enter..."
-                  className="w-full px-3.5 py-2 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/60"
-                />
-              </div>
+              <input
+                type="text"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddTag();
+                  }
+                }}
+                placeholder="Type tag and press Enter..."
+                className="flex-1 px-3.5 py-2 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/60"
+              />
               <button
                 type="button"
                 onClick={handleAddTag}
@@ -215,15 +436,15 @@ export const CaptureModal: React.FC = () => {
           {/* Content */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-              Note Content & Key Takeaways
+              Extracted Text / Notes
             </label>
             <textarea
               required
-              rows={4}
+              rows={5}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Dump your thoughts, key points from the video/article, or reflection..."
-              className="w-full px-3.5 py-2.5 bg-slate-950/60 border border-slate-800 rounded-xl text-xs font-mono text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/30 resize-none"
+              placeholder="Write your thought, paste [[WikiLinks]], or upload a PDF/Markdown doc above..."
+              className="w-full px-3.5 py-2.5 bg-slate-950/60 border border-slate-800 rounded-xl text-xs font-mono text-slate-100 placeholder-slate-500 outline-none focus:border-sky-500/80 focus:ring-1 focus:ring-sky-500/30 resize-y"
             />
           </div>
 
@@ -231,17 +452,21 @@ export const CaptureModal: React.FC = () => {
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
             <button
               type="button"
-              onClick={closeCaptureModal}
+              onClick={() => {
+                resetForm();
+                closeCaptureModal();
+              }}
               className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold text-slate-950 bg-gradient-to-r from-sky-400 to-cyan-300 hover:from-sky-300 hover:to-cyan-200 shadow-lg shadow-sky-500/20 transition active:scale-95"
+              disabled={isParsingFile}
+              className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold text-slate-950 bg-gradient-to-r from-sky-400 to-cyan-300 hover:from-sky-300 hover:to-cyan-200 shadow-lg shadow-sky-500/20 transition active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Spawn Node</span>
+              <span>Spawn Star</span>
             </button>
           </div>
         </form>
