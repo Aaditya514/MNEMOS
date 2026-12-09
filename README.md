@@ -2,7 +2,7 @@
 
 > *"Giving the inside of your brain a space you can actually see."*
 
-[![Status](https://img.shields.io/badge/Status-v0.2.0%20(Sprint%201%20Released)-emerald.svg)]()
+[![Status](https://img.shields.io/badge/Status-v1.0.0%20(MVP%20Released)-emerald.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-green.svg)]()
 [![Engine](https://img.shields.io/badge/3D%20Engine-React%20Three%20Fiber%20%2F%20Three.js-black.svg)]()
 
@@ -30,9 +30,9 @@
                         -Y (Nadir)
 ```
 
-1. **Ground Plane (The Memory Palace)**: A cozy, interactive 3D virtual room/studio navigable via real-time **WASD** and mouse controls. Furniture and room zones act as physical memory anchors for active projects.
-2. **Celestial Plane (The Knowledge Constellation)**: Floating overhead like a galaxy is an interconnected, glowing 3D semantic graph where notes, emails, transcripts, and insights exist as luminous celestial bodies connected by dynamic synaptic threads.
-3. **Autonomous Intelligence Engine**: Background AI ingestion workers (powered by Google Gemini) ingest, chunk, embed, and dynamically link knowledge nodes into meaningful clusters without manual tagging.
+1. **Ground Plane (The Vinland Nordic Village)**: A spacious, explorable 3D Nordic fjord settlement with **5 enterable buildings** (*Traveler's Home*, *Blacksmith's Forge*, *Mead Longhouse*, *Elder's Library*, and *Runestone Sanctuary*), a central village square, **1st/3rd-person WASD exploration** with full obstacle collision, and a **playable Viking Longship** (`E` to board/disembark, camera-relative `WASD` to sail).
+2. **Celestial Plane (Village Sky Constellations)**: Floating above each building under a custom GLSL Aurora Borealis and `5,000`-star `InstancedMesh` sky, knowledge notes shine as Fresnel-shaded stars scaled by connection density.
+3. **Local-First + Gemini AI Engine**: Browser PDF/Markdown/text parsing, YouTube & URL ingestion, overlapping semantic chunking, 128-dim local vector cosine search, and AI auto-classification, tagging, and grounded star Q&A (with optional Gemini API key support).
 
 ---
 
@@ -40,11 +40,12 @@
 
 | Layer | Chosen Technology |
 | :--- | :--- |
-| **3D Graphics Engine** | Three.js + React Three Fiber (R3F) + `@react-three/drei` |
-| **Frontend Framework** | Vite + React 19 + TypeScript + Tailwind CSS v4 + Radix UI |
-| **State Management** | Zustand (with transient updates for 60 FPS WebGL loop) |
-| **Vector DB & Storage** | LanceDB / SQLite-vec (100% Local-First Privacy) |
-| **AI & Embeddings** | Google Gemini `text-embedding-004` + Gemini 2.0 / 1.5 Flash |
+| **3D Graphics Engine** | Three.js + React Three Fiber (R3F) + `@react-three/drei` + Blender GLB (Draco) |
+| **Frontend Framework** | Vite + React 18 + TypeScript + Tailwind CSS v4 + `lucide-react` |
+| **State Management** | Zustand (persistent knowledge store + transient 60 FPS spatial state) |
+| **Ingestion & Vector Search** | `pdfjs-dist` + Local 128-dim Semantic Chunking & Cosine Vector Engine |
+| **AI & Classification** | Local-First NLP + Google Gemini Flash (`gemini-2.5-flash`) |
+| **Testing** | Vitest (`23/23` unit tests) |
 
 ---
 
@@ -68,10 +69,10 @@ Comprehensive engineering and product documentation is located in the [`/docs`](
   - [x] Persistent Zustand Knowledge Store & Capture/Edit/Delete CRUD
   - [x] YouTube / Blog Source Links, 3D Billboard Pills & Orbital Halo Rings
   - [x] Vitest Unit Suite & Chunked Production Bundle
-- [ ] **Sprint 2: 3D Memory Palace (The Room & WASD Movement)** *(Next — `v0.3.0`)*
-- [ ] **Sprint 3: Celestial Knowledge Graph (Glowing 3D Nodes & Synapses)** *(`v0.4.0`)*
-- [ ] **Sprint 4: AI Ingestion & Semantic Engine (Gemini Embeddings)** *(`v0.5.0`)*
-- [ ] **Sprint 5: HUD Integration & MVP Release** *(`v1.0.0`)*
+- [x] **Sprint 2: Vinland Nordic Village, 5 Interiors & Playable Viking Longship** *(`v0.3.0`)*
+- [x] **Sprint 3: Village Sky Constellations, Fresnel Shaders & 5,000-Star Sky** *(`v0.4.0`)*
+- [x] **Sprint 4: AI Ingestion, Semantic Chunking & Vector Search** *(`v0.5.0`)*
+- [x] **Sprint 5: HUD Integration, Chunk Splitting & `v1.0.0` MVP Release** *(`v1.0.0`)*
 
 ---
 
