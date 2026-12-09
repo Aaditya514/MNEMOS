@@ -147,7 +147,7 @@ export const App: React.FC = () => {
               }`}
             />
             <h1 className="text-xs font-bold tracking-wider uppercase text-slate-100">
-              MNEMOS <span className="text-slate-400 font-normal">v0.3.0</span>
+              MNEMOS <span className="text-slate-400 font-normal">v1.0.0</span>
             </h1>
             <span className="hidden sm:inline-flex items-center gap-1.5 pl-2.5 ml-0.5 border-l border-white/10 text-[11px] font-mono text-emerald-300">
               {nodes.length} Lanterns • {docCount} Docs

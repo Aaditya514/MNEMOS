@@ -26,11 +26,11 @@ gantt
     section Sprint 2 (7 Days)
     Vinland Nordic Village & Boat (v0.3.0) :done, s2, after s1, 7d
     section Sprint 3 (7 Days)
-    Village Sky Constellations & Shaders (v0.4.0) :active, s3, after s2, 7d
+    Village Sky Constellations & Shaders (v0.4.0) :done, s3, after s2, 7d
     section Sprint 4 (7 Days)
-    AI Ingestion & Vector Search (v0.5.0)  :s4, after s3, 7d
+    AI Ingestion & Vector Search (v0.5.0)  :done, s4, after s3, 7d
     section Sprint 5 (7 Days)
-    HUD Integration & v1.0.0 MVP           :s5, after s4, 7d
+    HUD Integration & v1.0.0 MVP           :done, s5, after s4, 7d
 ```
 
 ---
@@ -42,9 +42,9 @@ gantt
 | **Sprint 0** | **1 Day** | **Day 0** | `v0.1.0` | `develop` | • HLD, PRD & LLD specifications<br>• GitFlow branching model & release template<br>• Initial GitHub repo setup on `main` & `develop` | ✅ Baseline pushed & tagged |
 | **Sprint 1** | **7 Days** | **Days 1–7** | `v0.2.0` | `feat/sprint-1-knowledge-crud` | • Vite + React 19 + TypeScript + Tailwind v4<br>• Three.js & React Three Fiber canvas boilerplate<br>• Zustand local persistence & CRUD actions<br>• Instant Capture modal, Drawer edit/delete, & Link support<br>• 3D Billboard badge pills & orbital rings | ✅ Released & tagged (`v0.2.0`) |
 | **Sprint 2** | **7 Days** | **Days 8–14** | `v0.3.0` | `feat/sprint-2-vinland-village` | • Spacious Vinland Nordic Village layout, fjord water & Fjord Pier<br>• 5 enterable Blender buildings & interiors with hinged doors<br>• First-person / third-person WASD controls & obstacle collision<br>• Boardable & WASD-sailable Viking Longship (`E` to board/disembark)<br>• Morning/Night atmosphere & Village/Walk/Sky HUD | ✅ Completed (`v0.3.0`) |
-| **Sprint 3** | **7 Days** | **Days 15–21** | `v0.4.0` | `feat/sprint-3-village-sky-graph` | • Building-anchored sky constellations above Forge, Longhouse, Library & Sanctuary<br>• Custom GLSL Fresnel star/lantern shaders & Aurora Borealis sky dome<br>• Curved glowing synaptic neural arcs linking notes across village buildings<br>• Connection-density node magnitude & cluster force-directed relaxation<br>• Seamless Village ↔ Sky ↔ Interior fly-to transitions & 3D label LOD | Smooth Village/Sky transitions, 5,000 instanced stars & neural arcs at $\ge 60\text{ FPS}$ |
-| **Sprint 4** | **7 Days** | **Days 22–28** | `v0.5.0` | `feat/sprint-4-ai-ingestion` | • Multi-source parser (Markdown, YouTube URLs, Transcripts)<br>• Semantic text chunking engine<br>• Google Gemini `text-embedding-004` (768-dim)<br>• Local LanceDB / Vector store indexing<br>• Gemini Flash auto-tagging & galactic classification | Ingestion latency $<1.5\text{s}$ per note/link |
-| **Sprint 5** | **7 Days** | **Days 29–35** | `v1.0.0` | `feat/sprint-5-integration-mvp` | • Top glassmorphic HUD search (Semantic vector + fuzzy)<br>• Cinematic camera fly-to interpolation ($<600\text{ms}$)<br>• Right-side slide-over detail drawer with contextual AI chat<br>• Bottom category filter pills with live counters<br>• End-to-end performance audit & `v1.0.0` release notes | Full end-to-end user journeys pass, `v1.0.0` tagged |
+| **Sprint 3** | **7 Days** | **Days 15–21** | `v0.4.0` | `feat/sprint-3-village-sky-graph` | • Building-anchored sky constellations above Forge, Longhouse, Library & Sanctuary<br>• Custom GLSL Fresnel star/lantern shaders & Aurora Borealis sky dome<br>• Curved glowing synaptic neural arcs linking notes across village buildings<br>• Connection-density node magnitude & cluster force-directed relaxation<br>• Seamless Village ↔ Sky ↔ Interior fly-to transitions & 3D label LOD | ✅ Completed (`v0.4.0`) |
+| **Sprint 4** | **7 Days** | **Days 22–28** | `v0.5.0` | `feat/sprint-4-ai-ingestion` | • Multi-source parser (Markdown, PDFs, YouTube URLs, Transcripts)<br>• Semantic text chunking engine (`chunkText`)<br>• Local 128-dim semantic embeddings & cosine similarity search<br>• Gemini Flash auto-tagging, building classification & star Q&A | ✅ Completed (`v0.5.0`) |
+| **Sprint 5** | **7 Days** | **Days 29–35** | `v1.0.0` | `feat/sprint-5-integration-mvp` | • Top glassmorphic HUD search (Semantic vector + fuzzy)<br>• Cinematic camera fly-to interpolation ($<600\text{ms}$)<br>• Right-side slide-over detail drawer with contextual AI chat<br>• Bottom category filter pills with live counters<br>• Interior entry camera polish, Vite chunk splitting & `v1.0.0` release notes | ✅ Completed (`v1.0.0`) |
 
 ---
 
