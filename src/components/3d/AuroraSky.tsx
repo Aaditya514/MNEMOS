@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSpatialStore } from '../../store/useSpatialStore';
@@ -52,24 +52,8 @@ void main() {
 }
 `;
 
-function createStarSprite(): THREE.CanvasTexture {
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.3, 'rgba(224,242,254,0.7)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  return tex;
-}
+const STAR_COUNT = 5000;
+const STAR_PALETTE = ['#e2e8f0', '#bae6fd', '#fde68a', '#a7f3d0', '#ddd6fe'];
 
 export const AuroraSky: React.FC = () => {
   const { timeOfDay } = useSpatialStore();
@@ -77,23 +61,43 @@ export const AuroraSky: React.FC = () => {
 
   const auroraMat1 = useRef<THREE.ShaderMaterial>(null);
   const auroraMat2 = useRef<THREE.ShaderMaterial>(null);
-  const starsRef = useRef<THREE.Points>(null);
+  const starsRef = useRef<THREE.InstancedMesh>(null);
 
-  const starTexture = useMemo(() => createStarSprite(), []);
-
-  const starPositions = useMemo(() => {
-    const count = 1600;
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const r = 90 + Math.random() * 110;
+  const starInstances = useMemo(() => {
+    const items: Array<{ x: number; y: number; z: number; scale: number; color: string }> = [];
+    for (let i = 0; i < STAR_COUNT; i++) {
+      const r = 82 + Math.random() * 135;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.random() * Math.PI * 0.48;
-      arr[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      arr[i * 3 + 1] = Math.max(8, r * Math.cos(phi));
-      arr[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      items.push({
+        x: r * Math.sin(phi) * Math.cos(theta),
+        y: Math.max(8, r * Math.cos(phi)),
+        z: r * Math.sin(phi) * Math.sin(theta),
+        scale: 0.55 + Math.random() * 1.15,
+        color: STAR_PALETTE[i % STAR_PALETTE.length],
+      });
     }
-    return arr;
+    return items;
   }, []);
+
+  useEffect(() => {
+    if (!starsRef.current || isMorning) return;
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    for (let i = 0; i < starInstances.length; i++) {
+      const s = starInstances[i];
+      dummy.position.set(s.x, s.y, s.z);
+      dummy.scale.setScalar(s.scale);
+      dummy.updateMatrix();
+      starsRef.current.setMatrixAt(i, dummy.matrix);
+      color.set(s.color);
+      starsRef.current.setColorAt(i, color);
+    }
+    starsRef.current.instanceMatrix.needsUpdate = true;
+    if (starsRef.current.instanceColor) {
+      starsRef.current.instanceColor.needsUpdate = true;
+    }
+  }, [starInstances, isMorning]);
 
   const uniforms1 = useMemo(() => ({ uTime: { value: 0 } }), []);
   const uniforms2 = useMemo(() => ({ uTime: { value: 12.5 } }), []);
@@ -138,21 +142,17 @@ export const AuroraSky: React.FC = () => {
 
   return (
     <group>
-      {/* Natural Nordic Night Background Stars (horizon & sky only) */}
-      <points ref={starsRef}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[starPositions, 3]} />
-        </bufferGeometry>
-        <pointsMaterial
-          size={0.7}
-          map={starTexture}
-          color="#e2e8f0"
+      {/* 5,000-Star InstancedMesh Nordic Sky */}
+      <instancedMesh ref={starsRef} args={[undefined, undefined, STAR_COUNT]} frustumCulled={false}>
+        <octahedronGeometry args={[0.18, 0]} />
+        <meshBasicMaterial
+          color="#ffffff"
           transparent
-          opacity={0.75}
+          opacity={0.85}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
-      </points>
+      </instancedMesh>
 
       {/* Primary Aurora Borealis Curtain Lowered Into Fjord Horizon Frame */}
       <mesh position={[-8, 26, -62]} rotation={[0.14, 0.25, 0]}>

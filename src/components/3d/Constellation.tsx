@@ -1,10 +1,12 @@
-import React from 'react';
-import { Html } from '@react-three/drei';
+import React, { useMemo } from 'react';
+import { Html, Line } from '@react-three/drei';
 import { Video, FileText, Globe, Mail, Mic, FileCode, Sparkles } from 'lucide-react';
 import { useKnowledgeStore } from '../../store/useKnowledgeStore';
 import { useSpatialStore } from '../../store/useSpatialStore';
 import { SourceType } from '../../types';
 import { VILLAGE_DISTRICTS } from '../../engine/coordinates';
+import { computeBuildingSkyPositions } from '../../engine/constellationLayout';
+import { FresnelStarNode } from './FresnelStarNode';
 
 const SourceBadgeIcon: React.FC<{ sourceType: SourceType; sourceUri?: string }> = ({
   sourceType,
@@ -46,10 +48,19 @@ export const Constellation: React.FC = () => {
     flyToNode,
     setHoveredNode,
     timeOfDay,
+    cameraPreset,
   } = useSpatialStore();
 
   const isMorning = timeOfDay === 'morning';
-  const visibleNodes = nodes.filter((n) => activeCategories[n.category]);
+  const isSkyFocus = cameraPreset === 'sky' || cameraPreset === 'focused';
+  const visibleNodes = useMemo(
+    () => nodes.filter((n) => activeCategories[n.category]),
+    [nodes, activeCategories]
+  );
+  const skyLayout = useMemo(
+    () => computeBuildingSkyPositions(visibleNodes, edges),
+    [visibleNodes, edges]
+  );
   const activeNode = nodes.find((n) => n.id === selectedNodeId);
   const queryLower = searchQuery.trim().toLowerCase();
 
@@ -88,9 +99,68 @@ export const Constellation: React.FC = () => {
           showAllLabels || isSelected || isHovered || isConnectedToSelected || matchesSearch;
 
         const lanternPos = { x: lx, y: ly + 1.9, z: lz };
+        const skyPlacement = skyLayout.get(node.id);
+        const skyPos = skyPlacement?.position ?? { x: lx, y: ly + 18.5, z: lz };
+        const skyMagnitude = skyPlacement?.magnitude ?? 0.9;
 
         return (
-          <group key={node.id} position={[lx, ly, lz]}>
+          <React.Fragment key={node.id}>
+            {/* Sky Constellation Fresnel Star Node (Anchored Above Home Building) */}
+            <FresnelStarNode
+              position={[skyPos.x, skyPos.y, skyPos.z]}
+              color={node.colorHex}
+              magnitude={skyMagnitude}
+              isSelected={isSelected}
+              isHighlighted={isHovered || isConnectedToSelected || matchesSearch}
+              phase={idxInCat * 1.37}
+              onClick={() => flyToNode(node.id, skyPos)}
+              onPointerOver={() => {
+                setHoveredNode(node.id);
+                document.body.style.cursor = 'pointer';
+              }}
+              onPointerOut={() => {
+                setHoveredNode(null);
+                document.body.style.cursor = 'default';
+              }}
+            />
+
+            {/* Subtle Sky-to-Building Tether Line */}
+            {(isSkyFocus || isSelected || isHovered || isConnectedToSelected) && (
+              <Line
+                points={[
+                  [lx + 0.32, ly + 1.7, lz],
+                  [skyPos.x, skyPos.y, skyPos.z],
+                ]}
+                color={node.colorHex}
+                lineWidth={isSelected || isHovered ? 1.5 : 0.8}
+                transparent
+                opacity={isSelected || isHovered ? 0.55 : 0.2}
+              />
+            )}
+
+            {/* Floating Label on Sky Star when in Sky/Focused mode */}
+            {isSkyFocus && shouldShowLabel && (
+              <Html
+                position={[skyPos.x, skyPos.y + 1.15 * skyMagnitude, skyPos.z]}
+                center
+                distanceFactor={36}
+                className="pointer-events-auto select-none"
+              >
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    flyToNode(node.id, skyPos);
+                  }}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-950/90 border border-slate-700/90 text-slate-100 shadow-xl backdrop-blur-md cursor-pointer whitespace-nowrap"
+                  style={{ borderColor: isSelected ? node.colorHex : undefined }}
+                >
+                  <SourceBadgeIcon sourceType={node.sourceType} sourceUri={node.sourceUri} />
+                  <span className="truncate max-w-[155px]">{node.title}</span>
+                </button>
+              </Html>
+            )}
+
+            <group position={[lx, ly, lz]}>
             {/* Wooden Lantern Post */}
             <mesh position={[0, 0.95, 0]} castShadow>
               <cylinderGeometry args={[0.06, 0.09, 1.9, 8]} />
@@ -144,8 +214,8 @@ export const Constellation: React.FC = () => {
               </mesh>
             )}
 
-            {/* On-Demand Floating Badge Pill */}
-            {shouldShowLabel && (
+            {/* On-Demand Floating Badge Pill (Ground Lantern) */}
+            {!isSkyFocus && shouldShowLabel && (
               <Html
                 position={[0.32, 2.35, 0]}
                 center
@@ -176,7 +246,8 @@ export const Constellation: React.FC = () => {
                 </button>
               </Html>
             )}
-          </group>
+            </group>
+          </React.Fragment>
         );
       })}
     </group>
