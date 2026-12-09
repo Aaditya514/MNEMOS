@@ -7,6 +7,7 @@ import {
   computeNodeTierAndRadius,
   findSemanticConnections,
 } from '../engine/coordinates';
+import { buildNodeEmbeddingText, computeLocalEmbedding } from '../engine/vectorEngine';
 
 const INITIAL_NODES: MnemosNode[] = [
   {
@@ -277,6 +278,15 @@ export const useKnowledgeStore = create<KnowledgeState>()(
           radius: 0.95,
           tier: 'core',
           colorHex: CATEGORY_COLORS[input.category],
+          embedding: computeLocalEmbedding(
+            buildNodeEmbeddingText({
+              title: input.title.trim(),
+              summary: input.summary.trim() || input.rawContent.slice(0, 120),
+              rawContent: input.rawContent.trim(),
+              tags: input.tags,
+              category: input.category,
+            })
+          ),
           createdAt: Date.now(),
           updatedAt: Date.now(),
         };
