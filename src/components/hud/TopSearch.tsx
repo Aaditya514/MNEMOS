@@ -3,6 +3,7 @@ import { Search, Command, ArrowRight, X } from 'lucide-react';
 import { useKnowledgeStore } from '../../store/useKnowledgeStore';
 import { useSpatialStore } from '../../store/useSpatialStore';
 import { MnemosNode } from '../../types';
+import { semanticSearchNodes } from '../../engine/vectorEngine';
 
 export const TopSearch: React.FC = () => {
   const { searchQuery, setSearchQuery, nodes } = useKnowledgeStore();
@@ -27,20 +28,10 @@ export const TopSearch: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const matchingNodes = React.useMemo(() => {
-    if (!searchQuery.trim()) return [];
-    const q = searchQuery.toLowerCase().trim();
-    return nodes
-      .filter(
-        (n) =>
-          n.title.toLowerCase().includes(q) ||
-          n.summary.toLowerCase().includes(q) ||
-          n.rawContent.toLowerCase().includes(q) ||
-          n.tags.some((t) => t.toLowerCase().includes(q)) ||
-          (n.fileMetadata?.fileName.toLowerCase().includes(q) ?? false)
-      )
-      .slice(0, 6);
+  const searchResults = React.useMemo(() => {
+    return semanticSearchNodes(searchQuery, nodes, 6);
   }, [searchQuery, nodes]);
+  const matchingNodes = searchResults.map((r) => r.node);
 
   const handleSelectNode = (node: MnemosNode) => {
     flyToNode(node.id, node.position);
@@ -103,9 +94,9 @@ export const TopSearch: React.FC = () => {
       </div>
 
       {/* Autocomplete Dropdown List */}
-      {isOpen && matchingNodes.length > 0 && (
+      {isOpen && searchResults.length > 0 && (
         <div className="absolute left-0 right-0 mt-2 bg-slate-900/95 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl overflow-hidden divide-y divide-slate-800/60 z-40">
-          {matchingNodes.map((node, index) => {
+          {searchResults.map(({ node, score }, index) => {
             const isHighlighted = index === selectedIndex;
             return (
               <button
@@ -128,6 +119,9 @@ export const TopSearch: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 ml-3">
+                  <span className="text-[10px] font-mono text-sky-400">
+                    {Math.round(score * 100)}%
+                  </span>
                   <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700/60">
                     {node.sourceType === 'pdf' ? 'PDF' : node.category}
                   </span>
