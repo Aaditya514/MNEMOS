@@ -22,6 +22,8 @@ export default defineConfig({
           'react-vendor': ['react', 'react-dom', 'zustand'],
           'three-core': ['three'],
           'r3f-vendor': ['@react-three/fiber', '@react-three/drei'],
+          'pdfjs': ['pdfjs-dist'],
+          'icons': ['lucide-react'],
         },
       },
     },
